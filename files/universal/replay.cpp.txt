@@ -1,0 +1,134 @@
+// Uniform displacement check with a convex combination of two cuts.
+// Compile with g++ -O3 -std=c++17 and run in the directory containing slopes.dat.
+#include <algorithm>
+#include <cstdint>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+using namespace std;
+using I=int64_t;
+
+constexpr I M=1000000, S=100000, unit=1000*S, dummy=8*unit;
+constexpr I hiWait=26*M;
+constexpr I tau0=650000,tau4=650000,p0=900,p4=100;
+constexpr I wait_step=30000,span_step=1000;
+static_assert(p0+p4==1000 && p4%10==0 && tau0%10==0 && tau4%10==0);
+
+struct Offset{I p,b,c;};
+constexpr Offset offsets[]={
+    {11369,707,349},{13131,678,338},{15257,644,327},
+    {17850,604,315},{21045,556,302},{25032,497,289},
+    {30078,425,275},{36570,335,262},{45084,220,250}
+};
+I up(I a,I b){
+    if(a<0 || b<=0)throw logic_error("invalid quotient");
+    return (a+b-1)/b;
+}
+I line[4][501];
+void read_lines(){
+    ifstream input("slopes.dat");
+    for(auto &row:line){
+        I last=0;
+        for(I &v:row){
+            if(!(input>>v) || v<last || v>=5*M)throw logic_error("bad gap table");
+            last=v;
+        }
+    }
+}
+I gap(I u,I v){
+    I a=u+v,b=max(u,v);
+    I g=max({I(666600),387000+147*a/2000,440000+469*b/5000});
+    a=min(a,25*M);b=min(b,25*M);
+    I i=a/50000,j=b/50000;
+    I extra=max({line[0][i]+147*a/2000,line[1][j]+469*b/5000,line[2][i],line[3][j]});
+    return max(g,min(extra,max(u,v)));
+}
+I charge(I x,I y,I v,I tau){
+    I a=v-x-tau;
+    if(a<=0)return 0;
+    I r=y+tau, d=1000*(r+236000);
+    I p=min(up(S*a,v),up(62000*a,a+r+236000));
+    // Interpolate the adjacent slopes bracketing zero, starting
+    // with the line having intercept 0.62. The intercept `hi`
+    // always has corresponding slope -s/10^9, with s nonnegative.
+    I hi=62000, s=d;
+    for(int j=8;j>=0;j--){
+        Offset z=offsets[j];
+        I B=z.b*v-z.c*M-1000*r;
+        if(B<=0){
+            hi=z.p;s=-B;
+        }else{
+            return min(p,up(z.p*s+hi*B,s+B));
+        }
+    }
+    return min(p,hi);
+}
+struct State{I wait,span,total;};
+I maximum_sum(){
+    vector<I> a{M};
+    while(a.back()<hiWait){
+        I u=a.back();
+        a.push_back(min(hiWait,u+wait_step+max<I>(0,u-5*M)/(10*M/wait_step)));
+    }
+    vector<State> old;
+    for(size_t i=1;i<a.size();++i){
+        I z=up(S*p0*(a[i]-tau0),a[i])+dummy;
+        old.push_back({a[i-1],0,z});
+    }
+    I best=0;
+    for(I j=1;j<=44 && !old.empty();++j){
+        vector<State> next;
+        const I low=max(700000*j-72000,j*M-3587000);
+        const I high=j*M;
+        const size_t size=high/span_step-low/span_step+1;
+        // After each wait interval record[h] is the largest total so
+        // far at rounded span <= (low/span_step + h) * span_step.
+        vector<I> record(size), at(size);
+        for(size_t i=1;i<a.size();++i){
+            I w=a[i-1],v=a[i];
+            I last=min(high,(j+1)*M-gap(w,M));
+            if(last<low)break;
+            fill(at.begin(),at.end(),0);
+            for(const State &s:old){
+                I g=gap(s.wait,w);
+                I x=max(low,s.span+g);
+                if(x>last)continue;
+                I zn=s.total+p0*charge(x,s.span,v,tau0);
+                // Spread p4*(4-t4) over the four transitions.
+                if(j<=4)zn+=p4*(M-g)/10;
+                if(j==4)zn+=up(S*p4*(v-tau4),v);
+                if(j>4){
+                    I y4=max(s.span-4*M,700000*(j-5)-72000);
+                    y4=max(y4,666600*(j-5));
+                    I x4=max({x-4*M,y4+g,700000*(j-4)-72000});
+                    zn+=p4*charge(x4,y4,v,tau4);
+                }
+                auto &z=at[x/span_step-low/span_step];
+                z=max(z,zn);
+            }
+            I peak=0;
+            for(size_t h=0;h<size;++h){
+                peak=max(peak,record[h]);
+                if(at[h]>peak){
+                    peak=at[h];
+                    next.push_back({w,(low/span_step+I(h))*span_step,peak});
+                }
+                record[h]=peak;
+            }
+        }
+        cerr<<"j="<<j<<" states="<<next.size()<<" peak="<<(record.back()-dummy)<<"\n";
+        old.swap(next);
+        if(j==44)best=record.back();
+    }
+    if(best<=0)throw logic_error("empty layers");
+    return best-dummy;
+}
+
+int main(){
+    read_lines();
+    I score=maximum_sum();
+    I D=score+(tau0*p0+tau4*p4)/10-unit;
+    cout<<"sum="<<score<<" displacement="<<D<<" / "<<unit<<endl;
+    if(score!=203775440 || D!=168775440 || D>=169400000)throw logic_error("bound too large");
+}
