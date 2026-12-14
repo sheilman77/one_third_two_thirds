@@ -1,0 +1,190 @@
+/* Positivity of conditional insertion sums. Only exact integers are used.
+   Read a sequence of n, n predecessor masks, n rank weights, n(n-1)/2
+   inversion weights, one event weight, one constant. */
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <vector>
+#include <gmpxx.h>
+using namespace std;
+using Z=mpz_class;
+const int N=7;
+using Vec=array<int,N>;
+long long orders=0,leaves=0;
+int maxdepth=0;
+struct Order{Vec seq, pos; Z base;};
+struct Sum{
+    Z fixed, first;
+    array<Z,N> wt;
+    Sum &operator+=(const Sum &x){
+        fixed+=x.fixed; first+=x.first;
+        for(int j=0;j<N;++j)wt[j]+=x.wt[j];
+        return *this;
+    }
+};
+int binom(int n,int k){
+    int ans=1;
+    for(int j=1;j<=k;++j)ans=ans*(n+1-j)/j;
+    return ans;
+}
+struct Basis {
+    int n;
+    // Only blocks 1,...,n-1 have variable length. c[0] is always zero.
+    vector<Vec> c;
+    map<Vec,int> index;
+    vector<int> ordinary;
+    vector<array<int,N>> lo,hi;
+    vector<int> nonzero[N];
+    vector<pair<int,int>> accumulate;
+    vector<array<int,3>> expand;
+    void generate(int j,int used,Vec e){
+        if(j==0){
+            int a=c.size();index[e]=a;c.push_back(e);
+            bool ok=true;
+            int s=0;
+            for(int r=n-1;r>=1;--r){s+=e[r];if(s>n-r)ok=false;}
+            if(ok)ordinary.push_back(a);
+            return;
+        }
+        for(int k=0;used+k<=n+1-j;++k){e[j]=k;generate(j-1,used+k,e);}
+    }
+    explicit Basis(int dim):n(dim){
+        generate(n-1,0,{});
+        lo.resize(c.size()); hi.resize(c.size());
+        for(int a=0;a<(int)c.size();++a){
+            for(int j=1;j<n;++j){
+                Vec e=c[a];
+                lo[a][j]=-1; hi[a][j]=-1;
+                if(e[j]){
+                    --e[j];lo[a][j]=index.at(e);++e[j];
+                    nonzero[j].push_back(a);
+                }
+                ++e[j];if(index.count(e))hi[a][j]=index.at(e);
+            }
+        }
+        for(int j=n-1;j>=1;--j){
+            // Move any number of entries one block earlier.
+            for(int k=n-j;k>=1;--k)for(int a:ordinary)if(c[a][j]==k){
+                Vec e=c[a];--e[j];if(j>1)++e[j-1];
+                accumulate.emplace_back(a,index.at(e));
+            }
+            // Expand binom(z+r-1,r) in binom(z,k).
+            sort(nonzero[j].begin(),nonzero[j].end(),[&](int a,int b){return c[a][j]<c[b][j];});
+            for(int a:nonzero[j])for(int b=hi[a][j];b>=0;b=hi[b][j])
+                expand.push_back({a,b,binom(c[b][j]-1,c[a][j]-1)});
+        }
+    }
+    // For a negative coefficient choose a variable appearing in it.
+    // Split z=0 and z=1+z'. Pascal's identity gives the second polynomial.
+    bool positive(vector<Z>& v,Vec shift={},int depth=0) const {
+        maxdepth=max(maxdepth,depth);
+        if(v[0]<=0)return false;
+        Vec weight{};
+        for(int a=1;a<(int)c.size();++a)if(v[a]<0)
+            for(int j=1;j<n;++j)if(c[a][j]){
+                int h=hi[a][j],l=lo[a][j],w=20;
+                if(h>=0 && v[h]>0){
+                    if(v[h]>=-v[a])w+=20;
+                    else if(v[h]>=(-v[a])/4)w+=10;
+                    else w+=5;
+                }
+                if(v[l]>=-v[a])w+=20;
+                else if(v[l]>=0)w-=16;
+                else w-=10;
+                weight[j]+=w;
+            }
+        int j=0;
+        for(int r=1;r<n;++r)if(weight[r]){
+            bool prefer=(depth>40 && shift[r]!=shift[j]) ? shift[r]<shift[j] :
+                weight[r]*(20+shift[j])>weight[j]*(20+shift[r]);
+            if(!j||prefer)j=r;
+        }
+        if(!j){++leaves;return true;}
+        if(depth>600)return false;
+        vector<Z> zero=v;
+        for(int a:nonzero[j])zero[a]=0;
+        if(!positive(zero,shift,depth+1))return false;
+        for(int a:nonzero[j])v[lo[a][j]]+=v[a];
+        ++shift[j];
+        return positive(v,shift,depth+1);
+    }
+};
+bool check(const Basis &b,Vec pred,const vector<Z> &w){
+    int n=b.n;
+    vector<Order> extensions;
+    Vec p{};iota(p.begin(),p.end(),0);
+    do {
+        int used=0;
+        Vec pos{};
+        for(int i=0;i<n;++i){
+            if(pred[p[i]]&~used)break;
+            used|=1<<p[i];pos[p[i]]=i;
+        }
+        if(used!=(1<<n)-1)continue;
+        Z s=w.back();
+        for(int i=0;i<n;++i){
+            s+=(1+pos[i])*w[i];
+            for(int j=0;j<i;++j)if(pos[j]>pos[i])s+=w[n+i*(i-1)/2+j];
+        }
+        extensions.push_back({p,pos,s});
+    }while(next_permutation(p.begin(),p.begin()+n));
+    if(extensions.empty())return false;
+    for(const auto &sigma:extensions){
+        vector<Sum> groups(b.c.size());
+        for(const auto &pi:extensions){
+            // Latest possible blocks of the entries in pi.
+            int t=pi.pos[sigma.seq[0]];
+            Vec c{};
+            for(int j=1;j<n;++j){
+                int t2=max(t,pi.pos[sigma.seq[j]]);
+                c[j]=t2-t;t=t2;
+            }
+            auto &g=groups[b.index.at(c)];
+            g.fixed+=pi.base;
+            if(pi.seq[0]==0)g.first+=w[w.size()-2];
+            for(int j=0;j<n;++j)g.wt[j]+=w[pi.seq[j]];
+        }
+        for(auto [a,d]:b.accumulate)groups[d]+=groups[a];
+        vector<Z> poly(b.c.size());
+        for(int a:b.ordinary){
+            const Sum &g=groups[a];
+            Z base=g.fixed, R=0;
+            int t=n;
+            for(int j=n-1;j>=1;--j){
+                int r=b.c[a][j];
+                Z U=0,V=0;
+                for(int i=r;i>0;--i){--t;U+=g.wt[t];V+=i*g.wt[t];}
+                base+=U-V-r*R;
+                poly[b.hi[a][j]]+=V+(r+1)*R;
+                R+=U;
+            }
+            if(t==1)base+=g.first;
+            poly[a]+=base;
+        }
+        for(auto [a,d,f]:b.expand)poly[a]+=f*poly[d];
+        if(!b.positive(poly))return false;
+        ++orders;
+    }
+    return true;
+}
+int main(){
+    int n,count=0;
+    map<int,Basis> bases;
+    while(cin>>n){
+        if(n<2||n>N)return 1;
+        Vec d{};
+        for(int i=0;i<n;++i)if(!(cin>>d[i]))return 1;
+        vector<Z> w(2+n*(n+1)/2);
+        for(auto &a:w)if(!(cin>>a))return 1;
+        if(!bases.count(n))bases.emplace(n,Basis(n));
+        if(!check(bases.at(n),d,w)){
+            cerr<<"failure at zero-based row "<<count<<'\n';return 1;
+        }
+        ++count;
+    }
+    cout<<count<<" rows, "<<orders<<" deadline orders, "<<leaves<<" leaves, depth "<<maxdepth<<"\n";
+    return count && cin.eof()?0:1;
+}

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+python3 verify_three.py
+python3 projected.py
+g++ -std=c++17 -O3 polynomial.cpp -lgmpxx -lgmp -o polynomial
+python3 check.py
