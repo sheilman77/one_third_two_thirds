@@ -1,0 +1,233 @@
+#include <bits/stdc++.h>
+using namespace std;
+constexpr int N=10,M=1<<N;
+using ll=long long;
+using big=__int128_t;
+using Vec=array<int,N>;
+using u64=unsigned long long;
+int pop(int i){return __builtin_popcount((unsigned)i);}
+int low(int i){return __builtin_ctz((unsigned)i);}
+#ifdef GATED
+// For the first exterior point, at least one of the listed
+// predecessor subsets must be present. Internal bit masks are 0-based.
+int admissible[M];
+#endif
+struct Ext{ Vec seq,inv; ll score; };
+int choose(int n,int k){int r=1;for(int i=1;i<=k;i++)r=r*(n-i+1)/i;return r;}
+struct Profile{
+ int n; vector<Vec> reg,all;
+ unordered_map<u64,int> ind;
+ vector<array<int,N>> up,dn;
+ vector<int> id;
+ vector<pair<int,int>> zes;
+ vector<tuple<int,int,int>> cent;
+ vector<vector<int>> act;
+ static u64 code(Vec const&r){u64 z=0;for(int j=1;j<N;j++)z|=u64(r[j])<<(j*4);return z;}
+ void rec(int j,int rem,Vec r,vector<Vec>&out){
+  if(!j){r[0]=rem;out.push_back(r);return;}
+  for(int i=0;i<=rem-j;i++){r[j]=i;rec(j-1,rem-i,r,out);}
+ }
+ Profile(int n):n(n){
+  rec(n-1,n,Vec{},reg);rec(n-1,n+1,Vec{},all);
+  int a=all.size();act.resize(n);
+  for(int j=0;j<a;j++)ind[code(all[j])]=j;
+  for(int i=0;i<a;i++){
+   auto r=all[i];Vec neg{},pos{};
+   for(int j=1;j<n;j++){
+    if(!r[j]){neg[j]=-1;}else{r[j]--;neg[j]=ind.at(code(r));r[j]++;}
+    r[j]++;auto p=ind.find(code(r));pos[j]=(p==ind.end()?-1:p->second);r[j]--;
+   }
+   up.push_back(pos);dn.push_back(neg);
+  }
+  for(auto r:reg)id.push_back(ind.at(code(r)));
+  for(int j=n-1;j>=1;j--){
+   vector<tuple<int,int,int>> z;
+   for(int u:id){
+    if(all[u][j]){
+     int i=dn[u][j];if(j>1)i=up[i][j-1];assert(i>=0);
+     z.emplace_back(-all[u][j],u,i);
+    }
+   }
+   sort(z.begin(),z.end());
+   for(auto [k,u,v]:z)zes.emplace_back(u,v);
+   vector<int> js;
+   for(int i=0;i<a;i++)if(all[i][j])js.push_back(i);
+   sort(js.begin(),js.end(),[&](int i,int f){return all[i][j]<all[f][j];});
+   act[j]=js;
+   for(int i:js)for(int u=up[i][j];u>=0;u=up[u][j])cent.emplace_back(i,u,choose(all[u][j]-1,all[i][j]-1));
+  }
+ }
+};
+Profile* profiles[N+1];
+struct Row{ ll z=0; ll v[N]{}; int ev=0; };
+struct Ins{
+ int n,t;
+ Vec d;
+ vector<Ext> perm;
+ vector<int> ideals;
+ int avail[M];
+ Profile *P=nullptr;
+ ll wt[N+N*(N-1)/2+2]{};
+ ll visits=0,left=0,ords=0;
+ int deepest=0,lim=200000000;
+ int bad=0;
+ Vec shift{};
+ void enumP(int mask,int k,Ext &p){
+  if(k==n){perm.push_back(p);return;}
+  for(int x=avail[mask];x;x&=x-1){
+   int i=low(x);
+   p.seq[k]=i;p.inv[i]=k;
+   enumP(mask|(1<<i),k+1,p);
+  }
+ }
+ explicit Ins(int n,const int*d0):n(n),t((1<<n)-1){
+  assert(n>=2&&n<=N);copy_n(d0,n,d.begin());ideals.push_back(0);
+  for(int i=0;i<n;i++){
+   int s=ideals.size();for(int j=0;j<s;j++)if(!(d[i]&~ideals[j]))ideals.push_back(ideals[j]+(1<<i));
+  }
+  for(int u:ideals){
+   avail[u]=0;
+   for(int i=0;i<n;i++)if(!(u>>i&1)&&!(d[i]&~u))avail[u]|=1<<i;
+  }
+ }
+ void prep(ll *c){
+  if(!profiles[n])profiles[n]=new Profile(n);
+  P=profiles[n];
+  int m=n+n*(n-1)/2;
+  copy_n(c,m+2,wt);
+  Ext p{};enumP(0,0,p);
+  for(auto &p:perm){
+   ll v=c[m+1];
+   for(int i=0;i<n;i++){
+    v+=c[i]*(1+p.inv[i]);
+    for(int j=0;j<i;j++)if(p.inv[j]>p.inv[i])v+=c[n+(i*(i-1))/2+j];
+   }
+   p.score=v;
+  }
+ }
+ int verify_shift(vector<big>&c, int active, int depth){
+  int l=c.size();
+  if(++visits>lim||depth>450)return -1;
+  deepest=max(depth,deepest);
+  if(c[0]<=0)return 0;
+
+  long scan[N]{};
+  for(int i=1;i<l;i++)if(c[i]<0){
+   auto &r=P->all[i];
+   for(int j=1;j<n;j++)if(r[j]&&(active>>j&1)){
+    int u=P->up[i][j];int h=P->dn[i][j];
+    int gain=20;
+    if(u>=0&&c[u]>0){
+      if(c[u]>=-c[i])gain+=20;
+      else if(c[u]>=(-c[i])/4)gain+=10;
+      else gain+=5;
+    }
+    if(c[h]>=-c[i])gain+=20;
+    else if(c[h]>=0)gain-=16;
+    else gain-=10;
+    scan[j]+=gain;
+   }
+  }
+  int j=1;
+  for(int i=2;i<n;i++)if(scan[i]&&(!scan[j]||((depth>40&&shift[i]!=shift[j])?shift[i]<shift[j]:scan[i]*(20+shift[j])>scan[j]*(20+shift[i]))))j=i;
+  if(!scan[j]){left++;return 1;}
+  vector<big> sub=c;
+  for(int u:P->act[j])sub[u]=0;
+  int x=verify_shift(sub,active-(1<<j),depth+1);
+  if(x<=0)return x;
+  for(int u:P->act[j])if(c[u])c[P->dn[u][j]]+=c[u];
+  shift[j]++;x=verify_shift(c,active,depth+1);
+  if(x==1)shift[j]--;
+  return x;
+ }
+ int verify_one(const Ext&sig){
+  int l=P->all.size(),m=n+n*(n-1)/2;
+  vector<Row> a(l); vector<big> c(l);
+  for(auto &p:perm){
+   int mx=p.inv[sig.seq[0]];
+   u64 v=0;
+   for(int j=1;j<n;j++){
+    int next=max(mx,p.inv[sig.seq[j]]);
+    v|=u64(next-mx)<<(4*j);mx=next;
+   }
+   Row &u=a[P->ind.at(v)];
+   u.z+=p.score;u.ev+=p.seq[0]==0;
+   for(int j=0;j<n;j++)u.v[j]+=wt[p.seq[j]];
+  }
+  for(auto [i,j]:P->zes){
+   Row &src=a[i],&dst=a[j];
+   dst.z+=src.z;dst.ev+=src.ev;
+   for(int k=0;k<n;k++)dst.v[k]+=src.v[k];
+  }
+  for(int i:P->id){
+   auto &r=P->all[i];auto &u=a[i];int pos=n;
+   ll R=0;
+   ll score=u.z;
+   for(int j=n-1;j>=1;j--){
+    ll U=0,V=0;
+    int q=r[j];
+    for(int k=q;k>=1;k--){ll z=u.v[--pos];U+=z;V+=k*z;}
+    score+=U-V-q*R;
+    c[P->up[i][j]]+=V+(q+1)*R;
+    R+=U;
+   }
+   if(pos==1)score+=wt[m]*u.ev;
+   c[i]+=score;
+  }
+  for(auto [i,j,a]:P->cent)c[i]+=a*c[j];
+  shift={};ords++;
+  int active=t-1;
+#ifdef GATED
+  int prefix=0;
+  for(int j=0;j<n;j++){
+   prefix|=1<<sig.seq[j];
+   if(admissible[prefix])break;
+   assert(j+1<n);
+   active-=1<<(j+1);
+   for(int u:P->act[j+1])c[u]=0;
+  }
+#endif
+  return verify_shift(c,active,0);
+ }
+ int verify(int maxb,int *out,int lim0){
+  lim=lim0;
+  for(auto &s:perm){
+   int code=verify_one(s);
+   if(code<0)return -1;
+   if(!code){
+    int z=0;
+    for(int j=0;j<n;j++){z+=shift[j];out[bad*n+s.seq[j]]=z;}
+    if(++bad>=maxb)return bad;
+   }
+  }
+  return bad;
+ }
+};
+extern "C" int verify(int n,int*d,ll *w,int maxb,int *out,int lim,ll *s){
+ Ins a(n,d);
+ a.prep(w);int r=a.verify(maxb,out,lim);
+ s[0]=a.ords;s[1]=a.visits;s[2]=a.left;s[3]=a.deepest;return r;
+}
+int main(){
+ int n;ll sums[4]{};
+ while(cin>>n){
+  assert(4<=n&&n<=9); int d[N]{},o[N]{};ll w[2+N*(N+1)/2]{},s[4]{};
+  for(int j=0;j<n;j++)cin>>d[j];
+  for(int j=0;j<2+n*(n+1)/2;j++)cin>>w[j];
+#ifdef GATED
+  int m;cin>>m;assert(m>=1 && m<(1<<n));
+  fill_n(admissible,1<<n,0);
+  for(int j=0;j<m;j++){
+   int v;cin>>v;assert(v>0&&v<(1<<n));
+   for(int i=0;i<(1<<n);i++)if((i&v)==v)admissible[i]=1;
+  }
+#endif
+  assert(cin);
+  if(int v=verify(n,d,w,1,o,100000000,s)){
+   cout<<"FAIL "<<v<<" ";for(int j=0;j<n;j++)cout<<o[j]<<",";cout<<endl;return 1;
+  }
+  for(int j=0;j<3;j++)sums[j]+=s[j];
+  sums[3]=max(sums[3],s[3]);
+ }
+ cout<<"Verified ";for(auto v:sums)cout<<v<<" ";cout<<endl;
+}

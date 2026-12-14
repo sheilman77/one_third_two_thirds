@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+unset PYTHONOPTIMIZE
+CXX="${CXX:-g++}"
+set -- -O3 -std=c++17 -fsanitize=signed-integer-overflow -fno-sanitize-recover=signed-integer-overflow
+"$CXX" "$@" check.cpp -o check
+python3 caps.py
+python3 verify.py
+python3 frontier.py
+python3 late.py
+"$CXX" "$@" insert.cpp -o insert
+python3 continue_prefix.py
