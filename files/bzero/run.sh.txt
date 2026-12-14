@@ -1,0 +1,8 @@
+#!/bin/sh
+# One replay needs Python 3.10+ and a C++17 compiler with __int128.
+set -eu
+cd "$(dirname "$0")"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+"${CXX:-g++}" -std=c++17 -O3 -march=native -fno-strict-overflow complete.cpp -o "$work/complete"
+"${PYTHON:-python3}" -B check.py "$work/complete"
