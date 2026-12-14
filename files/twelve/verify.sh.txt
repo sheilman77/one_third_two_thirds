@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+python3 tight.py
+for m in 2 3; do
+   ${CXX:-g++} -std=c++17 -O3 -DMARK=$m check.cpp -o check$m
+done
+python3 verify.py
