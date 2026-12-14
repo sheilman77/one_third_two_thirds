@@ -1,3 +1,5 @@
+Code for verifying the 1/3-2/3 conjecture, accompanying the Hexagon Math manuscript https://hexagonmath.org/2612.02085
+
 Finite checks for the balance conjecture and its stability extension
 
 Run these commands from the directory containing anc/. The default run
