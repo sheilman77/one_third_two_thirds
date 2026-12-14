@@ -1,0 +1,101 @@
+// Integer verification of Appendix D of "A gap above one third for posets of width at least 32".
+// Span and wait units are 10^(-6), score units 10^(-5).
+#include <algorithm>
+#include <array>
+#include <cstdint>
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+using namespace std;
+using I=int64_t;
+constexpr I M=1000000, S=100000, tau=700000;
+struct Offset {I p,b,c;};
+constexpr Offset offsets[]={
+    {11369,707,349},{13131,678,338},{15257,644,327},
+    {17850,604,315},{21045,556,302},{25032,497,289},
+    {30078,425,275},{36570,335,262},{45084,220,250}
+};
+I up(I a,I b){
+    if(a<0 || b<=0)throw logic_error("invalid quotient");
+    return (a+b-1)/b;
+}
+I gap(I u,I v){
+    return max({I(666600),387000+147*(u+v)/2000,440000+469*max(u,v)/5000});
+}
+I charge(I x,I y,I v){
+    I a=v-x-tau;
+    if(a<=0)return 0;
+    const I r=y+tau, d=1000*(r+236000);
+    I p=min(up(S*a,v),up(62000*a,a+r+236000));
+    for(Offset z:offsets){
+        // B is the positive part of the new line's slope, and d the
+        // negative of the other slope, both scaled by 10^9.
+        I B=max<I>(0,z.b*v-z.c*M-1000*r);
+        p=min(p,up(z.p*d+62000*B,d+B));
+    }
+    return p;
+}
+struct State{I wait,span,total;};
+I maximum_sum(I W,I b,I mesh){
+    W*=M;
+    vector<I> a{M};
+    while(a.back()<W){
+        I u=a.back();
+        a.push_back(min(W,u+b+max<I>(0,u-5*M)/(10*M/b)));
+    }
+    vector<State> old;
+    I best=0;
+    for(size_t i=1;i<a.size();++i){
+        I z=up(S*(a[i]-tau),a[i]);
+        old.push_back({a[i-1],0,z});
+        best=max(best,z);
+    }
+    for(I j=1;!old.empty() && 666600*j<W-tau;++j){
+        vector<State> next;
+        const I low=666600*j, high=min(j*M,W-tau-1);
+        const size_t size=high/mesh-low/mesh+1;
+        // record[h] is the largest total with rounded span at most
+        // low/mesh+h in mesh units among the wait intervals processed so far.
+        vector<I> record(size), at(size);
+        for(size_t i=1;i<a.size();++i){
+            I w=a[i-1],v=a[i];
+            I last=min(high,(j+1)*M-gap(w,M));
+            if(last<low)break;
+            fill(at.begin(),at.end(),0);
+            for(const State &s:old){
+                I x=max(low,s.span+gap(s.wait,w));
+                if(x>last)continue;
+                auto &z=at[x/mesh-low/mesh];
+                // Include transitions of charge zero and test all nine offsets
+                // for each strictly positive charge.
+                z=max(z,s.total+charge(x,s.span,v));
+            }
+            I peak=0;
+            for(size_t h=0;h<size;++h){
+                peak=max(peak,record[h]);
+                if(at[h]>peak){
+                    peak=at[h];
+                    next.push_back({w,(low/mesh+I(h))*mesh,peak});
+                    best=max(best,peak);
+                }
+                record[h]=peak;
+            }
+        }
+        old.swap(next);
+    }
+    return best;
+}
+int main(){
+    const array<array<I,4>,3> data={{{200,100000,10000,248267},
+                                     {32,22000,3000,212604},
+                                     {26,12000,1000,209301}}};
+    I last=-1;
+    for(auto [W,b,e,target]:data){
+        if(last>=0 && last+56000>=9380*W)throw logic_error("bootstrap");
+        I score=maximum_sum(W,b,e);
+        last=score+tau/10-S;
+        cout<<"W="<<W<<"  sum="<<score<<"  displacement="<<last<<endl;
+        if(score!=target)throw logic_error("unexpected sum");
+    }
+    if(last>=180000)throw logic_error("displacement exceeds bound");
+}

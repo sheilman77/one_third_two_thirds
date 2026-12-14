@@ -1,0 +1,1143 @@
+\documentclass[11pt,leqno]{amsart}
+\usepackage[letterpaper,textwidth=6.38in,textheight=8.94in,centering,
+            headheight=14pt,headsep=16pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,mathtools,amssymb,booktabs,upquote}
+\usepackage[expansion=false]{microtype}
+\usepackage{xcolor}
+\definecolor{ink}{RGB}{25,61,93}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=ink,urlcolor=ink,
+  pdfencoding=auto,bookmarksnumbered=true,
+  pdftitle={A gap above one third for posets of width at least 32}]{hyperref}
+\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
+\newcommand{\rem}{\smallsetminus}
+\newcommand{\inc}{\parallel}
+\newcommand{\pos}[1]{(#1)_+}
+\newcommand{\bal}{\tfrac13}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\cut}{q_*}
+\DeclareMathOperator{\Max}{Max}
+\begin{document}
+\title[A gap above one third in large width]{A gap above one third for posets\\of width at least 32}
+\date{December 13, 2026}
+\begin{abstract}
+We give a computer-assisted proof that every finite poset of width at
+least $32$ has balance constant greater than $0.333334$. For each point,
+consider the probability that it occurs as soon as all its predecessors
+have appeared. These probabilities sum to at most one on an antichain.
+At small balance constant we show that each exceeds $1/32$. The proof
+uses a uniform bound on the displacement of mean ranks, derived in
+the appendices by a finite recurrence with integer arithmetic.
+\end{abstract}
+\maketitle
+
+\section{The result}
+Let $f$ be a uniformly random linear extension of a finite poset
+$P$ of order $n\ge2$, with ranks starting at one. Write $x\prec y$ for strict order
+in $P$, $x\inc y$ for incomparability and $w(P)$ for the size of
+a largest antichain. Put
+\[
+ \delta(P)=\max_{x\ne y}\min\{\Prb(f(x)<f(y)),\Prb(f(y)<f(x))\},
+ \qquad \cut=0.333334=\frac13+\frac1{1\,500\,000}.
+\]
+All terminating decimals in these notes denote exact rational numbers.
+
+\begin{theorem}\label{thm:main}
+For every finite poset $P$,
+\[
+              \boxed{\,w(P)\ge32\quad\Longrightarrow\quad
+                    \delta(P)>\frac13+\frac1{1\,500\,000}.\,}
+\]
+\end{theorem}
+
+There is no connectedness hypothesis. For the application to limiting
+distances, let $\mathcal P_N$ consist of posets of order at least $N$
+and width at least $32$ with connected incomparability graph. Define
+\begin{align*}
+ \alpha_\infty^{(\ge32)}
+   &=\lim_{N\to\infty}\inf_{P\in\mathcal P_N}|\delta(P)-\bal|,\\
+ \alpha_{\infty,+}^{(\ge32)}
+   &=\lim_{N\to\infty}\inf_{\substack{P\in\mathcal P_N\\\delta(P)>1/3}}
+      \big(\delta(P)-\bal\big).
+\end{align*}
+
+\begin{corollary}\label{cor:alpha}
+The absolute and one-sided limiting distances on this class satisfy
+\[
+ \alpha_\infty^{(\ge32)}
+   =\alpha_{\infty,+}^{(\ge32)}\ge\frac1{1\,500\,000}>0.
+\]
+\end{corollary}
+\begin{proof}
+The theorem puts every member of $\mathcal P_N$ strictly above the
+cutoff, so the two infima agree for each $N$. The classes contain
+arbitrarily large antichains. The infima are nondecreasing, and taking
+the limit preserves the weak lower bound.
+\end{proof}
+
+We prove the contrapositive of Theorem~\ref{thm:main}. An antichain
+of size $32$ forces one point to have a small probability of appearing
+immediately. That point would have to be far, in mean rank, from both
+its neighbors. A bound on mean ranks makes this impossible.
+
+\clearpage
+\section{Immediate appearance and antichains}\label{sec:flow}
+For $x\in P$ write $D_x=\{z:z\prec x\}$ and $U_x=\{z:x\prec z\}$.
+Use the ranks $0,n+1$ for the maximum of an empty predecessor set
+and the minimum of an empty successor set, respectively. Define
+\[
+ T_x=\max_{z\in D_x}f(z),\qquad S_x=\min_{z\in U_x}f(z),\qquad
+ a_x=\Prb(f(x)=T_x+1).
+\]
+For a minimal point, $a_x$ is its first-place probability. We also use
+\[
+ h_x=\E f(x),\qquad w_x=\E(f(x)-T_x),\qquad \mu_x=1/a_x .
+\]
+Here $w_x$ denotes an expected waiting time, while $w(P)$ denotes width.
+
+\begin{lemma}[Uniform insertion]\label{lem:insert}
+Erase $x$ from the random extension. Let $J_x$ be the number of slots
+in the resulting list in which $x$ can legally be inserted. Then
+\begin{align}
+ a_x&=\E(1/J_x)=\Prb(f(x)=S_x-1),\label{eq:early}\\
+ w_x&=\E(S_x-f(x))=(1+\E J_x)/2\ge(1+\mu_x)/2.\label{eq:wait}
+\end{align}
+For any other $y$ and integer $k\ne0$,
+\begin{equation}\label{eq:cap}
+            \Prb(f(y)-f(x)=k)\le\min(a_x,a_y).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Conditional on the erased list, the original extension is uniform
+over the $J_x$ consecutive slots between its two constraints. Each
+extreme slot has probability $1/J_x$. The distances from the two
+constraints have the same conditional mean $(1+J_x)/2$. Average
+and use Jensen's inequality. Each specified nonzero distance to $y$
+can occur in at most one slot, giving the cap $a_x$. Erasing $y$
+instead gives the other cap. All expectations here use the distribution
+of the erased list induced by the original uniform extension.
+\end{proof}
+
+\begin{lemma}[Antichain inequality]\label{lem:flow}
+For every antichain $A\subseteq P$ we have $\sum_{x\in A}a_x\le1$.
+\end{lemma}
+\begin{proof}
+Adjoin a bottom $\widehat0$ and a top $\widehat1$, with ranks $0,n+1$.
+On each upward cover edge $u\lessdot v$ put the weight
+\[
+                     c(u,v)=\Prb(f(v)=f(u)+1).
+\]
+A predecessor immediately before $x$ is its last predecessor and
+is covered by $x$. The analogous assertion holds
+for successors. Hence~\eqref{eq:early} gives
+\[
+      \sum_{u\lessdot x}c(u,x)=a_x=\sum_{x\lessdot v}c(x,v).
+\]
+The total weight leaving $\widehat0$ is one. Decompose this unit flow
+into weighted paths from $\widehat0$ to $\widehat1$, by repeatedly
+subtracting the smallest edge weight along a positive path. Each path
+is a chain and meets $A$ at most once. Sum its weight over the paths.
+\end{proof}
+
+It remains to show that $\delta(P)\le\cut$ implies $a_x>1/32$
+for every $x$. As in~\cite{width}, the cap~\eqref{eq:cap} is the link between immediate
+appearance and a gap in mean rank.
+
+\clearpage
+\section{The distribution of a rank difference}\label{sec:dist}
+For incomparable points $x,y$ put
+\[
+ D=f(y)-f(x),\qquad d=h_y-h_x,\qquad p=\Prb(D<0),\qquad b_j=\Prb(D=j).
+\]
+A list with $x$ immediately before $y$ exists by first listing the
+ideal $D_x\cup D_y$ in extension order, then $x,y$, then the rest. Interchange gives $b_1=b_{-1}>0$.
+Write $\ell=p/b_1\ge1$ and $r=1+1/\ell$.
+
+\begin{lemma}\label{geom:mad}
+For $j\ge1$ one has $b_j\le b_1r^{j-1}$. For every integer $j\ge0$,
+\begin{equation}\label{geom:growth}
+ \Prb(D\le j)\le pr^j,\qquad \E\pos{j-D}\le p\ell r^j .
+\end{equation}
+Moreover $p<1/e$ implies $d>0$.
+\end{lemma}
+\begin{proof}
+Place independent exponential spacings of mean one along the random
+extension, including an initial spacing from zero and a final one to
+a variable ceiling $R$. Write $Z_v$ for the time of $v$. The joint
+density of the times and the ceiling is proportional to
+\[
+    e^{-R}\mathbf1\{0\le Z_v\le R\ (v\in P),\
+                       Z_u\le Z_v\ \text{if }u\prec v\}.
+\]
+Indeed the change from spacings to ordered coordinates has determinant
+one on every ordering. The density is log-concave on its convex support.
+By Pr\'ekopa's theorem~\cite{P}, the distribution function $F(t)$ of
+$Z_y-Z_x$ is log-concave, by adjoining the constraint $Z_y-Z_x\le t$
+and integrating out the times.
+
+Conditional on $D=j>0$, the difference is a sum of $j$ exponential
+spacings. Thus $F(0)=p$, and for $t>0$,
+\[
+             F'(t)=e^{-t}\sum_{j\ge1} b_j\,t^{j-1}/(j-1)! .
+\]
+At zero the left derivative $b_{-1}$ equals the right derivative
+$b_1$. Thus $F'(0)=b_1$ and
+$F''(0+)=b_2-b_1$. The tangent inequality for $\log F$ and its
+right second derivative give
+\[
+              F(t)\le pe^{t/\ell},\qquad p(b_2-b_1)\le b_1^2 .
+\]
+It follows that $b_2\le b_1r$. The Kahn--Saks inequality
+\cite[Theorem 2.5]{KS} makes $(b_j)_{j\ge1}$ log-concave. Its positive
+support is an interval. Indeed, impose $x\prec y$ and connect any
+two extensions by adjacent swaps of incomparable points, moving the
+desired first point to the front and repeating. Each swap changes
+$D$ by at most one. Thus $b_j\le b_1r^{j-1}$ by successive ratios.
+
+Summing gives the first bound in~\eqref{geom:growth}. Conditional on $D$, the time
+difference has mean $D$ and the same sign. Hence
+\[
+          \E\pos{-D}=\int_{-\infty}^0 F(t)\,dt\le p\ell .
+\]
+Adding $\sum_{k=0}^{j-1}\Prb(D\le k)$ gives the second bound.
+Finally $F(t)\le\min(1,pe^{t/\ell})$ says that $Z_y-Z_x$ stochastically
+dominates $\ell(\log(1/p)-E)$, where $E$ is exponential of mean one.
+Thus $d\ge\ell(\log(1/p)-1)$.
+\end{proof}
+
+When $\delta(P)\le0.333334<1/e$, label the points by increasing $h_i$.
+The lemma makes the means distinct and gives $\Prb(f(j)<f(i))\le
+\delta(P)$ for $i<j$. Comparable pairs have this property directly.
+
+\clearpage
+\section{Small immediate probability forces a large gap}\label{sec:pair}
+\begin{proposition}\label{prop:inverse}
+Suppose $\Prb(f(y)<f(x))\le\cut$, set $s=1-\cut$, and let
+$\mu$ be either $\mu_x$ or $\mu_y$. If $x\prec y$, then
+$d=h_y-h_x\ge(1+\mu)/2$. If $x,y$ are incomparable, then
+\begin{equation}\label{eq:inverse}
+ d\ge\max\left\{\frac{s^2\mu}{2}+\frac{s}{2}-\cut\ell,\
+               0.07254\mu+\frac12-\frac{1}{4\ell}\right\}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+For $x\prec y$, the difference $f(y)-f(x)$ dominates both
+$S_x-f(x)$ and $f(y)-T_y$, so apply~\eqref{eq:wait}.
+Otherwise put $u_j=\cut r^j$ for integers $j\ge0$.
+By~\eqref{geom:growth}, $\Prb(D\le j)\le u_j$. Each larger distance
+has probability at most $1/\mu$ by~\eqref{eq:cap}, so
+\[
+ \E\pos{D-j}=\sum_{k\ge0}\Prb(D>j+k)
+ \ \ge\sum_{k\ge0}\pos{1-u_j-k/\mu}
+ \ \ge\frac{\mu}{2}\pos{1-u_j}^{\,2}+\frac12\pos{1-u_j}.
+\]
+The last inequality is the trapezoid bound for a convex function,
+integrated over the nonnegative half-line. Subtract
+$\E\pos{j-D}\le\ell u_j$ and add $j$ to obtain
+\begin{equation}\label{eq:packed}
+ d\ge j-\ell u_j+\frac{\mu}{2}\pos{1-u_j}^{\,2}+\frac12\pos{1-u_j}.
+\end{equation}
+The first bound in~\eqref{eq:inverse} is the case $j=0$.
+
+For the second take $t=0.6191$. Choose a random index $J$ on the
+two consecutive integers for which the values $u_j$ bracket $t$,
+with $\E u_J=t$. Averaging~\eqref{eq:packed} and using convexity gives
+\begin{equation}\label{eq:inter}
+ d\ge \E J-\ell t+\mu(1-t)^2/2+(1-t)/2.
+\end{equation}
+If $v$ is the lower of the two values, their difference is $v/\ell$,
+so $\operatorname{Var}(u_J)\le v^2/(4\ell^2)$. Taylor's inequality
+about $t$, with $(\log u)''\ge-1/v^2$ on the interval, gives
+\[
+ \E J=\frac{\E\log u_J-\log\cut}{\log r}
+        \ge\frac{\log(t/\cut)-1/(8\ell^2)}{\log r}.
+\]
+We use the elementary bounds
+\[
+ \log(t/\cut)>t,\qquad
+ \ell+\tfrac12-\frac1{12\ell}\le\frac1{\log r}\le\ell+\tfrac12 .
+\]
+For the first, take the first five terms of the series
+$2\sum_{k\ge0}z^{2k+1}/(2k+1)$ with $z=(t-\cut)/(t+\cut)$.
+For the other two use $z=1/(2\ell+1)$ in this series for $\log r$.
+Bound it between $2z$ and $2z(1+z^2/(3(1-z^2)))$ and invert,
+using $1/(1+b)\ge1-b$ for $b\ge0$. The error in the resulting lower
+bound is $z/(6(1-z^2))=(2\ell+1)/(24\ell(\ell+1))\le1/(12\ell)$.
+Consequently
+\[
+ \E J\ge t(\ell+\tfrac12)-\frac{t/12+3/16}{\ell}
+       >t(\ell+\tfrac12)-\frac1{4\ell}.
+\]
+Now $(1-t)^2/2=0.072542405>0.07254$, so~\eqref{eq:inter}
+gives the second bound.
+\end{proof}
+
+\clearpage
+\section{Why the cutoff is 32}\label{sec:finish}
+The only global estimate we need concerns the displacement of a point
+from its label when the points are sorted by mean rank.
+
+\begin{theorem}[Mean-rank displacement]\label{geom:main}
+If $\delta(P)\le0.333334$, then $|h_i-i|\le1.79301$ for every $i$.
+\end{theorem}
+
+We give the proof in Appendices~\ref{app:span}--\ref{app:dp}.
+The slightly weaker bound $1.8$ suffices here.
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Suppose $\delta(P)\le\cut$. Set $h_0=0$, $h_{n+1}=n+1$ by adjoining
+a bottom and a top. They do not affect the old ranks under this
+numbering. For each $i\in[n]$, Theorem~\ref{geom:main} gives
+\[
+ (h_i-h_{i-1})+(h_{i+1}-h_i)
+     =h_{i+1}-h_{i-1}\le2+2(1.8)=5.6 .
+\]
+Thus one of the two adjacent gaps is at most $2.8$. Choose that pair
+and call its points $x,y$ in increasing mean rank. By Section~\ref{sec:dist}
+the probability of the reverse order is at most $\cut$.
+
+Suppose $a_i\le1/32$, so $\mu_i\ge32$. A comparable pair has gap at
+least $(1+32)/2=16.5$ by~\eqref{eq:wait}. This also covers an endpoint
+at the floor or ceiling. For an incomparable pair, apply
+Proposition~\ref{prop:inverse} with $\mu=\mu_i$.
+\begin{itemize}
+\item If $\ell\le13$, the first bound gives
+\[
+ d\ge\frac{32(1-\cut)^2}{2}+\frac{1-\cut}{2}-13\cut
+        =3.111087888896>2.8.
+\]
+\item If $\ell\ge13$, the second gives
+\[
+ d\ge 0.07254\cdot32+\frac12-\frac1{52}>2.802>2.8 .
+\]
+\end{itemize}
+Each case contradicts the choice of the pair. Therefore $a_i>1/32$
+for every point. For a maximum antichain $A$, Lemma~\ref{lem:flow} gives
+\[
+                        1\ge\sum_{i\in A}a_i>\frac{w(P)}{32}.
+\]
+This proves $w(P)\le31$ and hence the theorem.
+\end{proof}
+
+\subsection*{Scope and verification}
+In any sequence with $\delta(P)\to1/3$, the widths
+are eventually at most $31$, irrespective of the direction of approach.
+This argument leaves width $31$ open.
+
+\subsection*{What changes at width 32}
+In the calculation for width $33$, the displacement estimate was
+$1.84747$. For width $32$ this would give an upper bound of $2.84747$
+on one gap, too large for the second case above. We now use the exact
+cutoff $0.333334$ throughout the displacement argument of~\cite{rank}.
+In particular Appendix~\ref{app:wait} proves
+\[
+ h_{i+1}-h_i\ge
+ \max\{0.387+0.0735(w_i+w_{i+1}),\ 0.44+0.0938\max(w_i,w_{i+1})\}.
+\]
+Together with sharper bounds in Appendix~\ref{displacement}, this
+reduces the displacement to $1.79301$. The computation is uniform
+in the order of the poset. Instructions for reproducing it follow the appendices.
+
+\clearpage
+\appendix
+\numberwithin{equation}{section}
+\section{Two elementary estimates for a pair}\label{app:span}
+Throughout the appendices assume $\delta(P)\le q=\cut=0.333334$.
+Our goal
+is Theorem~\ref{geom:main}. We first show that neighboring mean ranks
+are separated, then relate this separation to the waiting times.
+The final step bounds the displacement at a label of maximum displacement.
+
+For incomparable $x,y$ with $h_x<h_y$, use $D,d,p,b_j,\ell,r$
+from Section~\ref{sec:dist}. Put
+\[
+ L_j(\ell)=j-q\ell(1+1/\ell)^j\quad(j\ge1),\qquad
+ L_0(\ell)=2.5-q(\ell+2.5+2/\ell).
+\]
+The index zero denotes a separate bound.
+
+\begin{lemma}\label{lem:one}
+We have $d\ge L_j(\ell)$ for every $j\ge0$. Also
+\begin{equation}\label{eq:input}
+                d\ge0.49+0.0986\ell,\qquad d>0.6666 .
+\end{equation}
+\end{lemma}
+\begin{proof}
+For $j\ge1$, the inequality follows from
+$d\ge j-\E\pos{j-D}$ and~\eqref{geom:growth}.
+For $j=0$ we prove $b_2\le b_1+b_3$. From each list with $D=1$,
+count legal ways to move $x$ one place earlier or $y$ one place
+later by an adjacent swap. Every list with $D=2$ is reached, since
+the point between $x$ and $y$ is incomparable with at least one of
+them. If both moves are possible, performing both gives a list with
+$D=3$ from which the original list is recovered by reversing both
+moves. Thus the number of legal moves is at most the number of lists
+with $D=1$ plus the number with $D=3$.
+
+Thus $b_2\le b_1+b_3\le 1-p-b_2$, so $b_2\le(1-p)/2$. Hence
+\[
+ \E D_+\ge2(1-p)-b_1+\Prb(D\ge3)
+       \ge2.5(1-p)-2b_1 .
+\]
+Subtract $\E\pos{-D}\le p\ell$ and use $b_1=p/\ell$ to get $d\ge L_0(\ell)$.
+
+For the linear bound consider the upper envelope of $L_j$ for $j\ge1$.
+Each $L_j$ is concave in $\ell$, and $L_{j+1}-L_j=1-qr^j$.
+Thus the envelope consists of concave arcs with endpoints $1$ and
+$\ell_j=(q^{-1/j}-1)^{-1}$ for $j\ge2$. The envelope takes the value
+$0.666664$ at $1$ and $j-\ell_j$ at $\ell_j$.
+For real $j\ge2$ put $v=\log(1/q)/j$. Then
+\[
+ \frac{d\ell_j}{dj}=
+ \frac{1}{\log(1/q)}\left(\frac{v}{2\sinh(v/2)}\right)^2
+ \le\frac1{\log(1/q)}<\frac1{1.0986}.
+\]
+Consequently $j-1.0986\ell_j$ increases and its value at $2$ exceeds
+$0.49$. Concavity now gives the linear bound on each arc.
+
+Finally if $d\le0.6666$, the linear bound gives $\ell<2$.
+On $[1,1.005]$, $[1.005,1.62]$, $[1.62,2]$ use $L_2,L_0,L_3$
+respectively. Each is concave and exceeds $0.6666$ at both endpoints.
+\end{proof}
+
+For a comparable pair the gap is at least one. Thus $h_{i+1}-h_i
+\ge0.6666$ holds throughout, including the two boundary gaps.
+
+\clearpage
+\section{How waiting times control the gaps}\label{app:wait}
+\begin{proposition}\label{imp:main}
+If $h_x<h_y$, then
+\[
+ h_y-h_x\ge\max\{0.387+0.0735(w_x+w_y),\ 0.44+0.0938\max(w_x,w_y)\}.
+\]
+\end{proposition}
+When $x\prec y$, the gap is at least $\max(w_x,w_y)\ge1$,
+which suffices. Assume henceforth that $x,y$ are incomparable.
+We use $W=w_x+w_y$ and $a=b_1=p/\ell$ locally in this appendix.
+The symbol $a$ here is a pair probability and differs from $a_x$.
+By Lemmas~\ref{geom:mad} and~\ref{lem:one}, for $j\ge1$,
+\begin{equation}\label{imp:growth}
+ b_j\le ar^{j-1},\quad \E\pos{j-D}\le p\ell r^j,\quad
+ d\ge\max\{L_j(\ell),L_0(\ell)\}.
+\end{equation}
+\subsection{Two random insertions}
+For $1/2\le\theta<1$ and $s=1-\theta$ put
+\[
+ \Phi(t)=\theta\pos t+s\pos{-t},\qquad
+ C=s\left(1-\tfrac23\sqrt{2s}\right).
+\]
+Take $h=j+u$ with integer $j\ge1$ and $0\le u<1$. Define
+\[
+ G= r^j(\ell+u)+\frac{r^{j-1}}{6\ell}
+                   \big((1-u)^3+ru^3\big).
+\]
+
+Let $G_*=G-c(r^j-1-j/\ell)$ for $c$ as in the next lemma.
+\begin{lemma}\label{imp:slots}
+For every $0<c\le C$,
+\begin{equation}\label{imp:slotineq}
+ c\big(W-2-2p+a\big)\le
+          pG_*+\theta(d-h)-s\big(2p+a(h-1)\big).
+\end{equation}
+\end{lemma}
+\begin{proof}
+Erase $x,y$ from a uniformly random full extension and condition
+on the resulting list. Its law weights each list by the number of
+legal reinsertions. The insertion intervals contain $m\le L$
+slots, with $o$ in common. Write
+\[
+ K=(m+L)/2,\qquad \varepsilon=o/(mL+o).
+\]
+Since $x,y$ are incomparable, all $mL$ slot pairs are legal.
+Each common slot allows both orders, giving $mL+o$ equally likely
+placements. Let $V$ be the slot for $y$ minus that for $x$ when the
+slots are chosen independently and uniformly. To sample $D$, with
+probability $1-\varepsilon$ use $V+\operatorname{sgn}(V)$, taking
+a fair sign at zero. With probability $\varepsilon$ choose a
+uniform common slot and order $x,y$ by a fair coin. Thus each order
+in a common slot gets half its mass from each part. In particular
+\[
+ \E\varepsilon=a,\qquad
+ \E\big[(1-\varepsilon)\Prb_0(V=j-1)\big]=b_j\quad(j\ge1),
+\]
+where the subscript zero denotes conditioning on the shorter list.
+For $j=1$, both sides in the second identity equal $\E\varepsilon$.
+
+By~\eqref{eq:wait}, $W$ is the expectation of
+$\big((S_x-T_x)+(S_y-T_y)\big)/2$. Conditional on the shorter list,
+this last variable has mean $(K+1)(1+\varepsilon)$. Indeed
+the rank distance across the interval of $m$ slots is $m+1$ plus
+one when the other point falls in the overlap, which has probability
+$o(m+1)/(mL+o)$. The same computation applies to $L$.
+Thus $W=\E[(K+1)(1+\varepsilon)]$.
+
+The $o^2$ pairs of common slots contribute zero in total to
+the conditional mean sign, by symmetry. Consequently
+\[
+ 2\big[1-(K+1)\varepsilon\big]-\E_0\operatorname{sgn}(D)
+ \ge 2\big[1-(K+1)\varepsilon\big]
+ -(1-\varepsilon)\left(1-\frac{o^2}{mL}\right)
+ =\frac{(m-o)(L-o)}{mL+o}.
+\]
+This last fraction is at least
+$\sum_{k=2}^j(\Prb_0(D=k)-\varepsilon)$.
+Indeed let $C_t$ count the ordered pairs of slots with difference $t$.
+Then $C_0=o$ and $\Prb_0(D=k)=C_{k-1}/(mL+o)$ for $k\ge2$.
+As $t$ varies, the sequence $C_t$ rises by unit steps from zero to
+$m$, stays there for $L-m+1$ terms, and falls by unit steps to zero.
+Hence $\sum_{t\in\mathbb Z}(C_t-o)_+=(m-o)(L-o)$.
+Since the mean sign is $1-2p$, we obtain
+\begin{equation}\label{imp:sign}
+ \E[(1-\varepsilon)K]
+ =W-3+a+2\E[1-(K+1)\varepsilon]
+ \ge W-2+a-2p+\sum_{k=2}^j (b_k-a).
+\end{equation}
+
+\clearpage
+To estimate the loss $\Phi$, add to $V$ the sum $N$ of two independent
+uniforms on $[-1/2,1/2]$, independent of the slot choices.
+By symmetry $V+N$ has the law of the difference of two independent
+continuous uniforms on intervals of lengths $m,L$. For any real $z$,
+\[
+                   \E_0\Phi(V+N-z)\ge CK .
+\]
+Indeed, absorbing the difference of the centers into a new offset
+$t$, the argument of $\Phi$ has the law of $mU_1-LU_2-t$ for independent
+centered unit uniforms $U_1,U_2$. At fixed $t$ the expectation is
+convex and symmetric in $m,L$, so at fixed sum it is minimized at $m=L=K$.
+The difference then has density $(K-|v|)_+/K^2$. For $0\le t\le K$
+the loss has mean $st+(K-t)^3/(6K^2)$ by integration. It has derivative
+zero at $t=K(1-\sqrt{2s})$, where the mean is $CK$. This is a global
+minimum by convexity in $t$.
+
+Take $z=h-1$. At fixed $V$, the increase in expected loss from adding
+$N$ equals $(1-|V-z|)_+^3/6$ by the triangular density of $N$.
+Only $V=j-1$ and $V=j$ can contribute. Also passing from $V-z$ to $D-h$
+in the first part of the mixture leaves the loss unchanged for positive
+sign and increases it by $2s$ for negative sign. In the second part,
+the loss is $s(h-1)$ plus $2s$ for negative sign. Therefore
+\[
+ \E\Phi(D-h)\ge c\,\E[(1-\varepsilon)K]
+        -\frac{(1-u)^3 b_j+u^3 b_{j+1}}6
+        +s\big(2p+a(h-1)\big).
+\]
+On the other hand $\E\Phi(D-h)=\theta(d-h)+\E\pos{h-D}$,
+and $\E\pos{h-D}\le p\ell+ph+\sum_{k=1}^j(h-k)b_k$.
+Substitute~\eqref{imp:sign} above and move the sum involving $b_k$ to
+the right in the resulting upper bound for $c(W-2+a-2p)$.
+Keep $b_1=a$ fixed. The coefficients of $b_k$ for $2\le k<j$
+are $h-k-c>0$. At $k=j\ge2$, use $u+(1-u)^3/6\ge1/6\ge c$.
+The coefficient of $b_{j+1}$ is $u^3/6$. We may therefore replace
+each $b_k$ by $ar^{k-1}$. Summing the geometric series turns the bound
+for $\E\pos{h-D}$ into $pr^j(\ell+u)$ and
+$\sum_{k=2}^j(b_k-a)$ into $p(r^j-1-j/\ell)$.
+This gives~\eqref{imp:slotineq}.
+\end{proof}
+
+\begin{lemma}\label{imp:single}
+For $w=\max(w_x,w_y)$ we have
+\[
+ \theta s(w-1/2)\le pG+\theta(d-h)-sp .
+\]
+\end{lemma}
+\begin{proof}
+Erase the endpoint with waiting time $w$ and condition on the
+remaining order. There are $k$ equally likely slots for this endpoint, with
+$\E k=2w-1$ since $k+1$ is the full rank distance between the
+bounding predecessor and successor. The map $V=D-\mathbf 1_{D>0}$ closes the gap at zero in
+the possible distances. Thus $V$ is uniform on $k$ consecutive integers
+and
+\[
+ \Phi(D-h)=\Phi(V-(h-1))+\mathbf1_{D<0}s.
+\]
+On averaging over the shorter lists, adding an independent uniform on
+$[-1/2,1/2]$ to $V$ increases the expected loss by
+at most $((1-u)^3 b_j+u^3 b_{j+1})/6$, as in the preceding argument.
+Indeed at $V=j-1$ the increase is $(1/2-u)_+^2/2\le(1-u)^3/6$, and
+at $V=j$ the same holds with $1-u$ in place of $u$. To see the
+inequality for $0\le u\le1/2$, use
+$(1-u)^3-3(1/2-u)^2=1/4-u^3\ge0$.
+The smoothed variable is uniform on an interval of length $k$.
+At its $\theta$-quantile the expected loss is $\theta sk/2$, which is
+the minimum over all offsets. Average and use~\eqref{imp:growth} as
+in Lemma~\ref{imp:slots}.
+\end{proof}
+
+\clearpage
+\subsection{Choosing the offset}
+Rearranging~\eqref{imp:slotineq} gives
+\begin{equation}\label{imp:bound}
+ d\ge \frac c\theta W+I(\ell),\qquad
+ I(\ell)=h-\frac1\theta\left[
+ qG_*-sq\left(2+\frac{h-1}{\ell}\right)
+       +c\left(2+2q-\frac q\ell\right)\right].
+\end{equation}
+Here we have used $p\le q$. This replacement is valid since
+$G_*\ge(\ell-c)r^j+c\ge \ell+5j/6$, whereas
+$s(2+(h-1)/\ell)\le 1+j/2$ and $c(2-1/\ell)>0$. Similarly Lemma~\ref{imp:single} gives
+\begin{equation}\label{imp:one}
+ d\ge s w+I_1(\ell),\qquad I_1(\ell)=h-s/2-q(G-s)/\theta .
+\end{equation}
+
+\subsection*{The range \texorpdfstring{$1\le\ell\le4$}{from 1 to 4}}
+For each row of the table below take $\rho=0.0735\theta/c<1$
+and $\rho_1=0.0938/s\le1$.
+Combining~\eqref{imp:bound} and~\eqref{imp:one} with $d\ge L_k(\ell)$ gives
+\begin{align*}
+        d-0.0735W&\ge \rho I(\ell)+(1-\rho)L_k(\ell),\\
+        d-0.0938w&\ge \rho_1 I_1(\ell)+(1-\rho_1)L_k(\ell).
+\end{align*}
+Both right sides are concave in $\ell$. Indeed $G$ is an affine
+function plus nonnegative multiples of inverse powers of $\ell$, so
+$I_1$ is concave. In $G_*$ the coefficient of $1/\ell$ is at least
+$\binom j2+ju\ge h-1\ge s(h-1)+c$ because $h\ge1.95$ and $c\le1/6$.
+For $2\le k\le j$, the coefficient of $\ell^{-k}$ divided by
+$\binom jk$ is at least
+\[
+ \frac{j-k}{k+1}+u-c+\frac{k}{6j}(1-u)^3\ge0.
+\]
+Here $(1-u)^3\ge1-3u$ and $(j-k)/(k+1)\ge(j-k)/(6j)$.
+The coefficient at $k=j+1$ is $u^3/6$. Thus the coefficients of all
+inverse powers in $G_*-s(h-1)/\ell-c/\ell$ are nonnegative. This
+proves concavity of $I$ for every choice of $j,u$ with $h\ge1.95$. The last two columns bound the displayed
+combinations from below at both endpoints by rational substitution.
+Squaring verifies $c\le C$ in each row.
+\[
+\begin{array}{ccccccc}
+ \toprule
+ \text{interval}&h&\theta&c&k&d-0.0735W&d-0.0938w\\ \midrule
+ {[1,1.56]}&1.95&0.68&0.149333&0&0.387450&0.440466\\
+ {[1.56,1.88]}&2.375&0.765&0.127594&3&0.387079&0.447378\\
+ {[1.88,1.935]}&2.675&0.81&0.111917&3&0.387187&0.458391\\
+ {[1.935,2.195]}&3&0.87&0.085808&3&0.387158&0.440754\\
+ {[2.195,2.31]}&3.175&0.905&0.067393&4&0.387026&0.440196\\
+ {[2.31,2.53]}&3.3&0.89&0.075603&4&0.387178&0.442825\\
+ {[2.53,2.845]}&3.575&0.87&0.085808&4&0.387054&0.448729\\
+ {[2.845,3.345]}&4.025&0.905&0.067393&5&0.387044&0.440048\\
+ {[3.345,3.915]}&4.6&0.905&0.067393&5&0.387138&0.442499\\
+ {[3.915,4]}&5&0.9062&0.066715&3&0.404945&0.457672\\ \bottomrule
+\end{array}
+\]
+
+For example, in the first row
+the two combinations use $L_0$ from Appendix~\ref{app:span},
+with $\rho=0.0735(0.68)/0.149333$ and $\rho_1=0.0938/0.32$.
+The checker uses exact fractions throughout these substitutions.
+Concavity ensures the same lower bounds throughout each interval.
+This proves the proposition for $1\le\ell\le4$.
+
+\clearpage
+\subsection*{The range \texorpdfstring{$\ell\ge4$}{above 4}}
+Set $h=\ell+1$, $\theta=0.9062$ and $c=0.0735\theta\le C$.
+We show that
+\begin{equation}\label{imp:round}
+                         G\le \ell\exp(1+1/(2\ell)).
+\end{equation}
+Put $x=1/\ell$, so $r=1+x$. From the formula for $G$,
+\[
+ \log(G/\ell)=\frac{1+x}{x}\log(1+x)
+      +\log(1+ux)-u\log(1+x)
+      +\log\left(1+\frac{x^2((1-u)^3+ru^3)}{6r(1+ux)}\right).
+\]
+The first term equals
+\[
+ 1+\frac x2-x^2\int_0^1\frac{v(1-v)}{1+vx}\,dv
+ \le 1+\frac x2-\frac{x^2}{6(1+x/2)}
+\]
+by Jensen's inequality with density $6v(1-v)$ on $[0,1]$.
+For the next difference hold $u$ fixed. The derivative in $x$ is
+$u(1-u)x/((1+ux)(1+x))\le u(1-u)x/(1+x)$.
+Integration from zero gives
+\[
+ \log(1+ux)-u\log(1+x)
+ \le u(1-u)\big(x-\log(1+x)\big)
+ \le\frac{u(1-u)x^2}{2+x},
+\]
+where we used $\log(1+x)\ge2x/(2+x)$. Finally
+\[
+ \frac{(1-u)^3+ru^3}{r(1+ux)}
+       \le\frac{(1-u)^3+u^3}{1+x/2}.
+\]
+After clearing denominators this follows from
+$(1-u)^3(u+1/(2r))+u^3(u-1/2)\ge0$, using
+$u(1-u)^3\ge u^3(1/2-u)$ if $u\le1/2$.
+Use $\log(1+v)\le v$ for the last logarithm. The errors cancel
+since $(1-u)^3+u^3+3u(1-u)=1$. This proves~\eqref{imp:round}.
+
+Since $j=\lfloor\ell+1\rfloor\ge\ell\ge4$, we have
+$r^j-1-j/\ell\ge r^\ell-2\ge(5/4)^4-2>0.44$.
+For the first step use convexity of $r^z-1-z/\ell$ and its zeros
+at $0,1$. For the second use monotonicity of $(1+1/\ell)^\ell$.
+Now $qe<\theta$, and~\eqref{imp:bound} gives
+\[
+ d-0.0735W\ge
+ 1-\frac{e^{x/2}-1}{x}+\frac{3sq}{\theta}
+                  -0.0735(2+2q-qx-0.44q).
+\]
+This decreases in $x$ because the derivative of $(e^{x/2}-1)/x$
+is at least $1/8$ by its power series. At $x=1/4$ the displayed
+quantity exceeds $0.391$, using $e^{1/8}<1.1332$.
+Similarly~\eqref{imp:one} gives
+\[
+ d-0.0938 w\ge 1-\frac{e^{x/2}-1}{x}+\frac{sq}{\theta}-s/2>0.454.
+\]
+This finishes the proof of Proposition~\ref{imp:main}.
+
+At the bottom and top the boundary gaps are $w_1$ and $w_n$ by
+Lemma~\ref{lem:insert}. Since each waiting time is at least one,
+the same two bounds remain valid on giving the artificial neighbor
+waiting time one.
+
+\clearpage
+\section{A weighted count on an ideal}\label{displacement}
+We follow the weighted ideal method of Haqi~\cite[Section 4]{H},
+with the restriction to maximal elements used in~\cite{rank}.
+The point is to count each maximal element only while it can still
+be last in the observed ideal.
+
+Let $I$ be a nonempty ideal of $P$ of size $m$. Put $A=\Max I$
+and $U=P\rem I$. For $a\in A$ let
+$\lambda_a=e(I\rem\{a\})/e(I)$, where $e$ counts linear extensions.
+The $\lambda_a$ sum to one.
+
+For an ideal $J$, write $p_J(S)$ for the probability that a uniform
+extension of $J$ ends at a member of $S$, and put $p_\varnothing(S)=0$.
+Let $J_k$ be the ideal of the first $k$ elements in a uniform extension.
+Define
+\[
+     \Gamma_a=\sum_{k=1}^n\E\min\{\lambda_a,p_{J_k}(\{a\})\}.
+\]
+
+\begin{lemma}\label{geom:localized}
+We have
+\[
+             m+1-\sum_{a\in A}\lambda_a h_a
+                      \le\sum_{a\in A}\Gamma_a,\qquad
+             \Gamma_a\le\min\{1,\lambda_a w_a\}.
+\]
+\end{lemma}
+\begin{proof}
+Removing a maximal point
+$c$ cannot lower the last-place probability of any remaining point.
+Indeed, for a different maximal point $b$, the needed inequality is
+\[
+ e(J\rem\{b,c\})e(J)\ge e(J\rem\{b\})e(J\rem\{c\}).
+\]
+For completeness, on the unit order polytope of $J\rem\{b,c\}$,
+the lengths of the two insertion intervals are both decreasing
+functions of the coordinates. The polytope is closed under coordinatewise
+minimum and maximum, so its uniform measure satisfies the FKG inequality~\cite{FKG} by approximation on finite grids. The two
+lengths are positively correlated. Integrating them separately and
+together, and using the volume formula $e(S)/|S|!$ obtained by
+partitioning into simplices, gives the inequality with the stronger
+factor $|J|/(|J|-1)$ on the right. Other remaining points had
+last-place probability zero. Conversely, adjoining a maximal point to a distinguished set
+cannot lower the probability of ending in this set, by applying
+removal monotonicity to all points in the complement.
+
+For every $B\subseteq A$ we claim that
+\begin{equation}\label{geom:point}
+         \sum_{a\in B\cap J}\lambda_a\le p_J(B\cup U).
+\end{equation}
+First delete $I\rem J$ from $I$ in reverse linear extension order,
+which cannot lower the probability of ending in $B\cap J$. Then add
+$J\rem I$ in linear extension order, which cannot lower the probability
+of ending in $(B\cap J)\cup U$. If $I\cap J$ is empty the assertion
+is immediate. Taking $B$ to consist of the indices with positive
+summands gives
+\[
+ \sum_{a\in A}\pos{\lambda_a\mathbf 1_{a\in J}-p_J(\{a\})}
+                           \le p_J(U).
+\]
+Apply this to the ideal $J_k$ of the first $k$ points of the random
+extension, take expectations and sum over $k=1,\ldots,n$. Conditional
+on $J_k$ the first $k$ entries are a uniform extension of $J_k$.
+Thus the sum of the right sides is $n-m$, and
+$\sum_k\E p_{J_k}(\{a\})=1$. The sum of
+$\E\mathbf 1_{a\in J_k}$ is $n+1-h_a$. Finally
+\[
+ \sum_k\E\min\{\lambda_a\mathbf 1_{a\in J_k},p_{J_k}(\{a\})\}
+                    \le\min\{1,\lambda_a w_a\}.
+\]
+Indeed a nonzero contribution requires $a\in\Max J_k$. The number of
+such ranks is exactly the distance from $a$ to its first successor,
+counting the end as $n+1$. Now expand each positive part as the
+first argument minus the minimum and rearrange.
+\end{proof}
+
+\clearpage
+\subsection{A bound from an incomparable point}
+\begin{lemma}\label{geom:hazardenvelope}
+If $a\in A$, $a\inc b$ and $h_a<h_b$, then
+\[
+              \Gamma_a\le 0.62+\lambda_a (h_b-h_a-0.236).
+\]
+\end{lemma}
+\begin{proof}
+Write $D=f(b)-f(a)$ and use the notation of Lemma~\ref{geom:mad}.
+For every integer $j\ge0$,
+\[
+ \Prb(D>j)=\sum_{k=1}^n\E\left[\mathbf1_{f(b)>k+j}p_{J_k}(\{a\})\right].
+\]
+Indeed, conditional on $J_k$ the initial and remaining lists are
+independent uniform extensions. When $b\notin J_k$, the event in the
+indicator depends only on the remaining list. Otherwise it is impossible.
+Replacing $p_{J_k}(\{a\})$ by $\lambda_a\mathbf1_{a\in J_k}$ gives
+$\lambda_a\E\pos{D-j}$, since a fixed extension contributes once
+for each $k$ with $f(a)\le k<f(b)-j$. The first sum exceeds this
+by at most
+\[
+\sum_k\E\pos{p_{J_k}(\{a\})-\lambda_a\mathbf1_{a\in J_k}}
+=1-\Gamma_a.\]
+Hence~\eqref{geom:growth} gives
+\[
+ \Gamma_a\le \Prb(D\le j)+\lambda_a\E\pos{D-j}
+   \le p r^j+\lambda_a(\E D-j+p\ell r^j).
+\]
+
+Take $c=0.62$ and $a_0=0.236$. Choose a random integer $j$ supported on
+the two integers bracketing $c\ell+a_0$, with this mean. We show
+$p\E r^j\le c$, which proves the result on averaging.
+Set $k=\lfloor c\ell+a_0\rfloor$, $x=1/\ell\le1$. Then
+\[
+ p\E r^j =p(1+x)^k(1+c-(k-a_0)x).
+\]
+For $k=0$ this is at most $q(1+c+a_0)<c$. For $k=1$
+the quadratic is at most
+$q[1+c+(c+a_0)^2/(4(1-a_0))]<c$.
+For $k\ge2$ put $z=\log(1+x)\le\log(1+c/(2-a_0))<0.31$.
+With the law of $j$ fixed, the second derivative of
+$\log\E e^{tj}$ is the variance of $j$ under exponential tilting,
+at most $1/4$ since its support lies in two consecutive integers. It follows that
+\[
+ \log\E r^j\le c\frac z{e^z-1}+a_0z+\frac{z^2}8
+ \le c+(a_0-c/2)z+(c/12+1/8)z^2\le c.
+\]
+Here $z/(e^z-1)\le1-z/2+z^2/12$ follows on multiplying by $e^z-1$
+and comparing power series. Finally $qe^c<c$.
+\end{proof}
+
+\subsection{Nine further offsets}\label{sec:offsets}
+Keep the assumptions of Lemma~\ref{geom:hazardenvelope}. For the
+pair $a,b$, use $\ell,r,p$ as in Lemma~\ref{geom:mad}. For a row of Table~\ref{rank:table}, choose an integer $k$ supported
+on the two integers bracketing $a_0\ell+b_0$, with this mean.
+Then $p\E r^k\le c_0$. To see this, put $z=\log(1+1/\ell)$.
+If the lower integer is zero, then
+$\E r^k=1+a_0+b_0/\ell\le e^{a_0}$.
+Otherwise $z\le z_0:=\log(1+a_0/(1-b_0))$. The same two-point
+variance calculation as before gives
+\[
+ \log\E r^k\le a_0+(b_0-a_0/2)z+(a_0/12+1/8)z^2\le a_0.
+\]
+The entries satisfy
+$1+a_0+b_0\le e^{a_0}\le c_0/q$ and
+$b_0-a_0/2+(a_0/12+1/8)z_0<0$.
+
+Consequently, for each of the nine choices of $a_0,b_0,c_0$ we have
+\begin{equation}\label{eq:nine}
+ \Gamma_a\le c_0+\lambda_a\big(h_b-h_a-b_0+(c_0-a_0)\ell\big).
+\end{equation}
+Indeed, average the inequality for $\Gamma_a$ in the preceding proof
+with $j=k$, using $\E k=a_0\ell+b_0$ and $p\E r^k\le c_0$.
+These estimates allow a smaller constant term at the cost of a
+positive coefficient for $\ell$. The linear bound in~\eqref{eq:input}
+will let us eliminate this remaining parameter.
+
+\clearpage
+\subsection{Using a label with largest displacement}
+We now prove Theorem~\ref{geom:main}. Set
+\[
+             D_* = \max_i |i-h_i|,\qquad W_* = \max_i w_i.
+\]
+Reversing the partial order sends label $i$ to label $n+1-i$ and
+changes $i-h_i$ to its negative. It preserves $w_i$ at the corresponding
+point by~\eqref{eq:wait}. Thus we may pass to the dual if necessary and
+choose $m$ with $m-h_m=D_*$. Put $I=[m]$, an ideal since mean rank
+increases along the order.
+
+The choice of $m$ gives an upper bound on every partial span.
+For $0\le j\le m$,
+\begin{equation}\label{rank:max}
+ t_j:=h_m-h_{m-j}\le j .
+\end{equation}
+Indeed $m-j-h_{m-j}\le D_*$. The case $j=m$ uses $h_0=0$.
+For $0\le j<m$ write $u_j=w_{m-j}$.
+Reindex the weights in Lemma~\ref{geom:localized} by distance from $m$,
+so that $\lambda_j,\Gamma_j$ now refer to label $m-j$. Set both to zero
+for labels outside $\Max I$. Since $\sum_j\lambda_j=1$, we have
+\[
+ m+1-\sum_{j=0}^{m-1}\lambda_j h_{m-j}
+       =D_*+1+\sum_{j=0}^{m-1}\lambda_j t_j .
+\]
+For any $\tau\ge0$, that lemma gives
+\begin{equation}\label{rank:main}
+ D_*+1\le\tau+\sum_{j=0}^{m-1}F_j,\qquad
+ F_j:=\Gamma_j-\lambda_j(t_j+\tau)
+        \le \left(1-\frac{t_j+\tau}{u_j}\right)_+.
+\end{equation}
+The last inequality follows by maximizing
+$\min(1,\lambda_j u_j)-\lambda_j(t_j+\tau)$.
+
+\subsection{An initial bound on all waiting times}
+First take $\tau=0$. If $m\le2$ we have $D_*\le1$.
+For $m\ge3$ and $j\ge2$, the bound $t_j-t_{j-1}\ge0.0938 u_j$ gives
+\[
+ F_j\le\frac{t_j-t_{j-1}}{0.0938}\,
+             \frac{(1-t_j/u_j)_+}{u_j}
+     \le\frac{1}{0.3752}\int_{t_{j-1}}^{t_j}\frac{dv}{v}.
+\]
+Here $(1-t_j/u_j)_+/u_j\le1/(4t_j)$ by completing the square.
+Only $t_j<W_*$ can contribute positively. Since $t_1>0.66$, using
+$F_0,F_1\le1$ gives
+\[
+ D_*\le 1+\frac{\log(W_*/0.66)}{0.3752}.
+\]
+This also holds when $m\le2$, since $W_*\ge1$.
+
+Choose a label $i$ with $w_i=W_*$. Add the two gap estimates on
+either side of this point from Proposition~\ref{imp:main}, using the
+floor or ceiling if needed. We obtain
+\[
+   2(0.44+0.0938W_*)\le h_{i+1}-h_{i-1}\le2+2D_*.
+\]
+Thus
+\begin{equation}\label{eq:bootstrap}
+               0.0938W_*-0.56\le D_*\le1+\frac{\log(W_*/0.66)}{0.3752}.
+\end{equation}
+At $W_*=200$ the left side is $18.20$, whereas the right side is
+less than $1+6/0.3752<17$. The left side has larger derivative
+thereafter. This proves $W_*<200$.
+
+\clearpage
+\subsection{A bound for a positive summand}
+Take $\tau=0.7$ henceforth. For $j>0$ with $F_j>0$, let
+\[
+  x=t_j,\quad y=t_{j-1},\quad v=u_j,\quad
+  R=y+\tau,\quad G=x-y,\quad A=v-x-\tau>0.
+\]
+The point $a=m-j$ is maximal in $I$, and therefore incomparable to
+$b=a+1$. Writing $\lambda=\lambda_j$, apply
+Lemma~\ref{geom:hazardenvelope} to obtain
+\[
+ F_j\le\min\{\lambda A,\ 0.62-\lambda(R+0.236)\}.
+\]
+Eliminating $\lambda$ and using~\eqref{rank:main} gives
+\begin{equation}\label{rank:upper}
+ F_j\le\min\left\{\frac A v,\frac{0.62 A}{A+R+0.236}\right\}.
+\end{equation}
+
+We can improve this estimate by applying the nine offsets from
+Section~\ref{sec:offsets} to the same pair. The following table also
+records the rounded constants used in the recurrence.
+
+\begin{table}[ht]
+\centering
+\caption{Nine choices of the integer offset.}\label{rank:table}
+\begin{tabular}{cccccc}
+\toprule
+$a_0$ & $b_0$ & $c_0$ & $C_0$ & $C_1$ & $C_2$\\
+\midrule
+0.15&0.011&0.38728&0.11369&0.707&0.349\\
+0.20&0.021&0.40714&0.13131&0.678&0.338\\
+0.25&0.034&0.42801&0.15257&0.644&0.327\\
+0.30&0.049&0.44996&0.17850&0.604&0.315\\
+0.35&0.069&0.47303&0.21045&0.556&0.302\\
+0.40&0.091&0.49728&0.25032&0.497&0.289\\
+0.45&0.118&0.52278&0.30078&0.425&0.275\\
+0.50&0.148&0.54958&0.36570&0.335&0.262\\
+0.55&0.183&0.57776&0.45084&0.220&0.250\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Inequality~\eqref{eq:nine} and
+$G\ge0.49+0.0986\ell$ from~\eqref{eq:input} now give
+\[
+ \Gamma_j\le c_0+\lambda(G-b_0+(c_0-a_0)\ell)
+    \le c_0+\lambda((1+z_1)G-b_0-0.49z_1),\quad
+ z_1=\frac{c_0-a_0}{0.0986}.
+\]
+Add $z_1$ times the bound $\Gamma_j\le\lambda v$, divide by
+$1+z_1$ and subtract $\lambda(G+R)$. This yields
+\[
+ F_j\le C_0+\lambda(C_1v-C_2-R),
+\]
+where $C_0,C_1$ round $c_0/(1+z_1),z_1/(1+z_1)$ up, and
+$C_2$ rounds $(b_0+0.49 z_1)/(1+z_1)$ down.
+If the new line is increasing, intersect it with
+$0.62-\lambda(R+0.236)$. Otherwise use its intercept. Thus
+\begin{equation}\label{rank:cut}
+ F_j\le\max\left\{C_0,\ 
+ 0.62-\frac{(0.62-C_0)(R+0.236)}{C_1v-C_2+0.236}\right\}.
+\end{equation}
+All denominators are positive for $v\ge1$. The bounds in
+\eqref{rank:upper} and~\eqref{rank:cut} are nondecreasing in $v$ and
+nonincreasing in $x,y$. For $A\le0$ use the upper bound zero.
+This monotonicity lets us substitute lower bounds for spans and
+upper bounds for waiting times in the calculation below.
+\clearpage
+\section{A finite calculation of the displacement}\label{app:dp}
+The only quantity still to be bounded is the sum in~\eqref{rank:main}.
+We maximize an upper bound over all sequences of waiting times and
+partial spans satisfying the preceding inequalities. Keeping rounded
+states makes the calculation finite, uniformly in $m$.
+
+\subsection{Recurrence}
+All three implementations use $\tau=0.7$.
+In a run with $W_*\le W$, cover $[1,W]$ by consecutive intervals
+starting at $1$. If $u$ is one endpoint, the next is
+\[
+       \min\left\{W,\ u+b+
+          \left\lfloor\frac{(u-5)_+}{\lfloor 10/b\rfloor}\right\rfloor_6
+           \right\}.
+\]
+Here $\lfloor\cdot\rfloor_6$ rounds down to a multiple of $10^{-6}$.
+A state stores a lower endpoint bounding $u_j$ from below, a lower
+bound for $t_j$ and an upper bound for the partial sum of the $F_j$.
+Round each height down to the mesh $e$ and each new contribution
+up to a multiple of $10^{-5}$.
+
+For $j=0$ start with each interval, height zero and contribution
+$1-\tau/v$ for interval upper endpoint $v$. At step $j\ge1$ take
+an old state with lower endpoint $u$ and lower height bound $y$.
+For each new interval $[w,v]$ let
+\begin{align*}
+ g(u,w)&=\max\{0.6666,\ \lfloor0.387+0.0735(u+w)\rfloor_6,\
+                  \lfloor0.44+0.0938\max(u,w)\rfloor_6\},\\
+ x&=\max\{0.6666j,\ y+g(u,w)\}.
+\end{align*}
+By the spacing estimates, $x\le t_j$. Reject a transition if $x>j$
+or $x+g(w,1)>j+1$, by~\eqref{rank:max}. The second test is valid
+even for the last label, since the gap to the floor is at least $w$.
+Take the minimum of the two bounds in~\eqref{rank:upper} and all
+nine bounds in~\eqref{rank:cut} at $x,y,v$, using zero if $v\le x+\tau$.
+Round this contribution up and add it to the total. Store $w$ and
+round $x$ down to the mesh for the next step.
+
+\subsection{Why pruning is valid}
+Both gap constraints are monotone in the lower endpoints.
+The upper bound on the contribution is nonincreasing in $x,y$.
+Thus a state with weakly smaller interval index and height and a
+weakly larger total permits the same next intervals with at least as
+large a bound. In particular, the replacement need only retain a
+\emph{lower bound} on the last wait. In the next step choose an
+interval containing the next actual wait. Inductively the stored
+height remains a lower bound and the total remains an upper bound.
+The C++ implementation scans intervals in increasing order, retaining
+a state only if its total improves on all earlier totals at the same
+or smaller rounded height.
+
+Two optional shortcuts are used in \texttt{Width32Gap.cs}. First,
+stop checking offsets when $C_0$ reaches the current bound, since
+later intercepts only increase and~\eqref{rank:cut} is at least $C_0$.
+Second, if $v\le x+\tau$, the contribution is at most zero. Using the
+first interval instead cannot increase the lower wait or height and
+gives a nonnegative upper contribution. The other programs keep these
+zero contributions and check all nine offsets for positive charges.
+
+If $x\ge W-\tau$, no positive contribution remains since the actual
+spans increase. Take the best total over all stopping points, including
+$j=0$, to cover this case and all possible lengths $m$. The process
+ends by the first $j$ with $0.6666j\ge W-\tau$.
+
+\subsection{Output}
+After adding $\tau-1$ to the maximum, the three runs give
+\[
+\begin{array}{rrrr}
+\toprule W&b&e&\text{upper bound on }D_*\\ \midrule
+200&0.100&0.010&2.18267\\
+32&0.022&0.003&1.82604\\
+26&0.012&0.001&1.79301\\
+\bottomrule
+\end{array}
+\]
+The first row uses $W_*<200$. The inequality $0.0938W_*\le D_*+0.56$
+then gives $W_*<32$, and, after the second row, $W_*<26$.
+The last row proves Theorem~\ref{geom:main}. \hfill$\square$
+
+\clearpage
+\section*{Reproducing the numerical checks}
+From the directory containing this source, use Python 3.10 or later
+with assertions enabled and a C++17 compiler supporting the signed
+overflow sanitizer. Run
+\begin{verbatim}
+    sh verify.sh
+\end{verbatim}
+This checks the constants and runs the integer recurrence in
+\texttt{displacement.cpp}. The two C\# versions below provide
+alternative implementations. All checks are deterministic.
+
+\subsection*{Rounding in the C++ implementation}
+The program uses millionths for waiting times and heights, and
+hundred-thousandths for scores. For a row of Table~\ref{rank:table}
+put $d=R+0.236$ and $B=(C_1v-C_2-R)_+$. The implementation rounds
+$(C_0d+0.62B)/(d+B)$ upwards in score units. This gives exactly
+the bound in~\eqref{rank:cut} before rounding, including the case $B=0$.
+
+\subsection*{Rational inequalities}
+The script \texttt{check\_constants.py} verifies the cutoff arithmetic, the endpoint evaluations
+in Appendices~\ref{app:span} and~\ref{app:wait}, the nine offsets in
+Table~\ref{rank:table}, and the initial waiting-time bound.
+It uses fractions, bounding exponentials by a Taylor sum with a
+geometric remainder and logarithms by the series for
+$2\operatorname{arctanh}((x-1)/(x+1))$.
+
+\subsection*{Displacement recurrence in C\#}
+From the same directory, run the following in PowerShell~7.
+\begin{verbatim}
+    Add-Type -Path ./Width32Gap.cs -CompilerOptions '/optimize','/checked+'
+    [Width32Gap]::Main()
+\end{verbatim}
+Alternatively, compile \texttt{Width32Gap.cs} as a C\# console
+program with checked integer arithmetic. The code uses the standard
+\texttt{System.Numerics} library. It scales heights and waiting
+times by $10^6$ and contributions by $10^5$. The three expected scaled
+values for the displacement are $218267$, $182604$ and $179301$.
+The code separately checks the logarithm and the strict inequalities
+of the main argument. Its final line is \texttt{Numerical checks passed.}
+
+\subsection*{Independent implementation of the recurrence}
+In a fresh PowerShell~7 session run
+\begin{verbatim}
+    Add-Type -Path ./Replay.cs -CompilerOptions '/optimize','/checked+'
+    [Replay]::Main()
+\end{verbatim}
+This version retains zero contributions, evaluates all nine rows
+and uses a two-dimensional array of prefix maxima. It recomputes
+the bounds in a different order with a direct formula for the
+intersection in~\eqref{rank:cut}. The three maximum sums in units
+of $10^{-5}$ are $248267$, $212604$ and $209301$.
+
+The programs check the numerical steps. The reductions to finite
+inequalities, in particular the state domination argument and the
+probabilistic inequalities, are proved in the text.
+
+\begin{thebibliography}{9}
+\bibitem{FKG}
+C.~M. Fortuin, P.~W. Kasteleyn and J. Ginibre,
+\emph{Correlation inequalities on some partially ordered sets},
+Comm. Math. Phys. \textbf{22} (1971), 89--103.
+\bibitem{H}
+A. Haqi, \emph{On the gap of finite posets}, preprint (2026),
+\href{https://arxiv.org/abs/2608.12678}{arXiv:2608.12678}.
+\bibitem{KS}
+J. Kahn and M. Saks, \emph{Balancing poset extensions},
+Order \textbf{1} (1984), 113--126.
+\bibitem{P}
+A. Pr\'ekopa, \emph{On logarithmic concave measures and functions},
+Acta Sci. Math. (Szeged) \textbf{34} (1973), 335--343.
+\bibitem{rank}
+\emph{At most two minimal elements near one third}, research notes,
+December 12, 2026, appendices on mean ranks, waiting times and displacement.
+\bibitem{width}
+\emph{An inverse immediate-probability bound and width at most 32},
+research notes, December 13, 2026.
+\end{thebibliography}
+\end{document}

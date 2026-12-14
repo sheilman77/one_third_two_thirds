@@ -1,0 +1,122 @@
+// Independent replay of Appendix D of width-32-gap.pdf.
+// The loops start from each old state. All transitions are evaluated,
+// including zero charges. The next layer is compressed by a two-dimensional
+// prefix maximum in height-major order. Each bound is rounded directly.
+//
+// Run from PowerShell 7 with
+//   Add-Type -Path ./Replay.cs -CompilerOptions '/optimize','/checked+'
+//   [Replay]::Main()
+
+using System;
+using System.Collections.Generic;
+
+public static class Replay
+{
+    // 10^6 for positions, 10^5 for sums.
+    const int M = 1000000;
+    struct Node
+    {
+        public int position, index, value;
+        public Node(int y, int r, int f) { position=y; index=r; value=f; }
+    }
+
+    // Table 1, columns C0, C1 and C2 in units of 10^-5, 10^-3 and 10^-3.
+    struct Line
+    {
+        public long p,b,c;
+        public Line(long C0,long C1,long C2) { p=C0; b=C1; c=C2*M; }
+    }
+
+    static readonly Line[] table = {
+        new Line(11369,707,349), new Line(13131,678,338),
+        new Line(15257,644,327), new Line(17850,604,315),
+        new Line(21045,556,302), new Line(25032,497,289),
+        new Line(30078,425,275), new Line(36570,335,262),
+        new Line(45084,220,250)
+    };
+
+    static int Up(long a,long b) {
+        if(a<0 || b<=0) throw new Exception("invalid quotient");
+        return a==0 ? 0 : (int)(1+(a-1)/b);
+    }
+
+    static int NextTerm(long y,long x,long v)
+    {
+        long A = v-x-700000, R=y+700000;
+        if (A<=0) return 0;
+        int score = Math.Min(Up(A*100000,v), Up(62000*A,A+R+236000));
+        // For an increasing line take its value at the intersection.
+        // Otherwise the intercept is already an upper bound.
+        long d = (R+236000)*1000;
+        foreach (Line l in table) {
+            long B = l.b*v-l.c-1000*R;
+            int cap = B<=0 ? (int)l.p : Up(l.p*d+62000*B,d+B);
+            if (cap<score) score=cap;
+        }
+        return score;
+    }
+
+    static int Space(long u,long v)
+    {
+        long h = Math.Max(387000+147*(u+v)/2000,440000+469*Math.Max(u,v)/5000);
+        return (int)Math.Max(h,666600);
+    }
+
+    static void Run(int wmax, int spacing, int grid, int expected)
+    {
+        int limit = wmax*M;
+        var gridpts=new List<int>{M};
+        int last=M;
+        while(last<limit) {
+            int extra = last<=5*M ? 0 : (last-5*M)/(10*M/spacing);
+            last=Math.Min(limit,last+spacing+extra);
+            gridpts.Add(last);
+        }
+        int[] e = gridpts.ToArray();
+        int n=e.Length-1;
+        var layer = new List<Node>();
+        for(int i=0;i<n;i++)
+            layer.Add(new Node(0,i,Up(100000L*(e[i+1]-700000),e[i+1])));
+        int largest=0;
+        // The full two-dimensional table is flattened by rows of height.
+        // All interval choices are retained up to the first infeasible one.
+        for(int j=1; layer.Count!=0; j++) {
+            foreach(Node p in layer) largest=Math.Max(largest,p.value);
+            int low=666600*j;
+            if(low>=limit-700000) break;
+            int start=low/grid, end=Math.Min(j*M,limit-700001)/grid;
+            int[] cells=new int[(end-start+1)*n];
+            foreach(Node p in layer) {
+                int y=p.position;
+                for(int i=0;i<n;i++) {
+                    int x=Math.Max(low,y+Space(e[p.index],e[i]));
+                    if (x>j*M || x+Space(M,e[i])>(j+1)*M || x+700000>=limit) break;
+                    int score=p.value+NextTerm(y,x,e[i+1]);
+                    int cell=(x/grid-start)*n+i;
+                    if(cells[cell]<score) cells[cell]=score;
+                }
+            }
+            layer.Clear();
+            for(int h=start;h<=end;h++) {
+                int left=0;
+                for(int i=0;i<n;i++) {
+                    int cell=(h-start)*n+i;
+                    int top=h==start ? 0 : cells[cell-n];
+                    int prev=Math.Max(left,top);
+                    if(cells[cell]>prev) layer.Add(new Node(h*grid,i,cells[cell]));
+                    else cells[cell]=prev;
+                    left=cells[cell];
+                }
+            }
+        }
+        Console.WriteLine("W={0}, maximum sum {1}, displacement {2} (in 1e-5)",wmax,largest,largest-30000);
+        if(largest-30000!=expected) throw new Exception("replay mismatch");
+    }
+
+    public static void Main() {
+        Run(200,100000,10000,218267);
+        Run(32,22000,3000,182604);
+        Run(26,12000,1000,179301);
+        Console.WriteLine("All three replay checks passed.");
+    }
+}

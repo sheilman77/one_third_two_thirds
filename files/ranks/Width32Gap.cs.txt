@@ -1,0 +1,158 @@
+// Integer verification for 'A gap above one third for posets of width at least 32'.
+// Use PowerShell 7 from the directory containing this file:
+//   Add-Type -Path ./Width32Gap.cs -CompilerOptions '/optimize','/checked+'
+//   [Width32Gap]::Main()
+// Alternatively compile as a C# console program with optimization and overflow checks.
+//
+// This program evaluates the finite recurrence at the end of the appendix
+// and the numerical inequalities in the main proof. It uses only the pair
+// spacing estimates, with no separate three- or four-label span bound.
+// See also check_constants.py for the short tables in the analytic argument.
+//
+// Units: heights, waits, interval endpoints, b, e in millionths.
+// Charges in hundred-thousandths. Computations use integer lower bounds
+// for heights and integer upper bounds for charges.
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+
+public static class Width32Gap
+{
+    const int S = 1000000;
+    const int Tau = 700000;
+    // C0 in 1e-5, C1 and C2 in 1e-3. Rows of the nine-offset table.
+    static readonly int[] C0 = {11369,13131,15257,17850,21045,25032,30078,36570,45084};
+    static readonly int[] C1 = {707,678,644,604,556,497,425,335,220};
+    static readonly int[] C2 = {349,338,327,315,302,289,275,262,250};
+
+    static void Require(bool ok, string label)
+    {
+        if (!ok) throw new InvalidOperationException(label);
+    }
+
+    static int Gap(int u, int w)
+    {
+        int both = 387000 + (int)(73500L * (u + w) / S);
+        int single = 440000 + (int)(93800L * Math.Max(u,w) / S);
+        return Math.Max(666600, Math.Max(both,single));
+    }
+
+    // Evaluate the two elementary bounds and the nine further bounds.
+    // For a subtracted positive fraction, round the fraction down.
+    static int Charge(int x, int y, int v)
+    {
+        int a = v - x - Tau;
+        if (a <= 0) return 0;
+        int z = y + Tau + 236000;
+        int bound = Math.Min((int)((100000L*a + v-1)/v),
+                             (int)((62000L*a + a+z-1)/(a+z)));
+        // C0 is increasing, and later rows cannot beat the current bound
+        // after their intercept reaches it.
+        for (int r = 0; r < C0.Length && C0[r] < bound; ++r)
+        {
+            long den = (long)C1[r]*v + (236-C2[r])*S;
+            int val = 62000 - (int)(((62000L-C0[r])*z*1000L)/den);
+            bound = Math.Min(bound, Math.Max(C0[r],val));
+        }
+        return bound;
+    }
+
+    struct State
+    {
+        public int Wait, Height, Total;
+        public State(int u, int y, int c) { Wait=u; Height=y; Total=c; }
+    }
+
+    static int Displacement(int W, int b, int e)
+    {
+        W *= S;
+        var points = new List<int>();
+        for (int v = S; v < W; v = Math.Min(W, v+b+Math.Max(0,v-5*S)/(10*S/b)))
+            points.Add(v);
+        points.Add(W);
+        int m = points.Count-1, best = 0;
+        var states = new List<State>();
+        for (int i=0; i<m; ++i)
+        {
+            int c = 100000 - (int)(100000L*Tau/points[i+1]);
+            best = Math.Max(best,c);
+            states.Add(new State(points[i],0,c));
+        }
+        for (int j=1; states.Count>0 && 666600*j < W-Tau; ++j)
+        {
+            int span = 666600*j;
+            int size = Math.Min(j*S,W-Tau)/e+1;
+            int[] top = new int[size], at = new int[size];
+            var next = new List<State>();
+            for (int i=0; i<m; ++i)
+            {
+                int w = points[i], v = points[i+1];
+                int upper = Math.Min(j*S,(j+1)*S-Gap(w,S));
+                if (upper < span) break;
+                Array.Clear(at,0,at.Length);
+                foreach (var state in states)
+                {
+                    int y = state.Height;
+                    int x = Math.Max(span, y+Gap(state.Wait,w));
+                    if (x>upper || x>=W-Tau) continue;
+                    // A zero contribution can be represented in interval 0.
+                    if (i>0 && v<=x+Tau) continue;
+                    int k = x/e;
+                    at[k] = Math.Max(at[k], state.Total+Charge(x,y,v));
+                }
+                // A smaller wait interval and smaller height with no
+                // smaller sum dominate the present state. top[k] is the
+                // best sum up to height index k and the current interval.
+                int peak = 0;
+                for (int k=span/e; k<size; ++k)
+                {
+                    peak = Math.Max(peak,top[k]);
+                    if (at[k]>peak)
+                    {
+                        peak = at[k];
+                        next.Add(new State(w,k*e,peak));
+                        best = Math.Max(best,peak);
+                    }
+                    top[k] = peak;
+                }
+            }
+            states = next;
+        }
+        int result = best-30000; // add tau-1
+        Console.WriteLine("Wait bound {0}, rank displacement at most {1:F5}", W/S, result/100000m);
+        return result;
+    }
+
+    // For t=.6191, q=.333334 verify log(t/q)>t with five positive
+    // terms of 2 atanh((t-q)/(t+q)). The common denominator is 315*b^9.
+    static void CheckPairConstants()
+    {
+        BigInteger a = 619100-333334, b = 619100+333334, sum=0;
+        for (int j=1; j<=9; j+=2)
+            sum += 2*(315/j)*BigInteger.Pow(a,j)*BigInteger.Pow(b,9-j);
+        Require(10000*sum > 6191*315*BigInteger.Pow(b,9), "log bound");
+        const decimal t=.6191m, q=.333334m, s=1-q;
+        Require(t+12m*3/16 < 12m/4, "interpolation error");
+        Require((1-t)*(1-t) > 2*.07254m, "slope");
+        decimal small = 32*s*s/2+s/2-13*q;
+        decimal largeBeforeSubtraction = 32*.07254m+.5m;
+        Require(small > 3.11m && 52*(largeBeforeSubtraction-2.802m) > 1,
+                "rank gap bounds");
+        Require(2.802m > 1+1.8m, "strict separation");
+        Console.WriteLine("For mu >= 32 the gap exceeds 2.802 in both cases.");
+    }
+
+    public static void Main()
+    {
+        // W < 200 is the initial analytic estimate in the appendix.
+        // Each next W follows from .0938 W_* <= D_* + .56.
+        int d = Displacement(200,100000,10000);
+        Require(d==218267 && d+56000 < 9380*32, "first stage");
+        d = Displacement(32,22000,3000);
+        Require(d==182604 && d+56000 < 9380*26, "second stage");
+        d = Displacement(26,12000,1000);
+        Require(d==179301 && d<180000, "third stage");
+        CheckPairConstants();
+        Console.WriteLine("Numerical checks passed.");
+    }
+}

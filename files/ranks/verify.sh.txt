@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+python3 check_constants.py
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+${CXX:-g++} -std=c++17 -O3 -Wall -Wextra -fsanitize=signed-integer-overflow -fno-sanitize-recover=all displacement.cpp -o "$tmp/displacement"
+"$tmp/displacement"
