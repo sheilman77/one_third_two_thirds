@@ -1,0 +1,190 @@
+Checking the final tree and all score specifications.
+(5, 'extended') 1
+(6, 'extended') 10
+(7, 'extended') 67
+(7, 'initial') 72
+(8, 'a') 21
+(8, 'extended') 184
+(8, 'initial') 1109
+(9, 'a') 2106
+(9, 'b') 13
+(9, 'early') 35
+(9, 'extended') 45
+(9, 'initial') 2088
+(9, 'twelve') 8
+(10, 'a') 1330
+(10, 'b') 13
+(10, 'd') 4
+(10, 'extended') 4
+(10, 's') 4
+(11, 'b') 80
+(11, 'p') 13
+(11, 's') 57
+(11, 'shortened') 40
+(11, 'split') 4
+All fifth-code-seven branches covered.
+Exact comparisons for the nine-label estimate 17892
+Counts by (length,type) Counter({(10, 1): 224, (9, 3): 22, (10, 0): 22, (10, 2): 5, (9, 1): 2})
+j=1 states=4909 peak=116190280
+j=2 states=21126 peak=146335035
+j=3 states=33228 peak=162110053
+j=4 states=80777 peak=175729471
+j=5 states=82103 peak=180827858
+j=6 states=62917 peak=185110241
+j=7 states=48347 peak=187638447
+j=8 states=34417 peak=189587362
+j=9 states=27858 peak=192259240
+j=10 states=27037 peak=193719440
+j=11 states=29196 peak=195810376
+j=12 states=28000 peak=197504938
+j=13 states=26099 peak=198897937
+j=14 states=21971 peak=200084937
+j=15 states=20176 peak=201040737
+j=16 states=15109 peak=201892237
+j=17 states=14482 peak=202404137
+j=18 states=6492 peak=202895015
+j=19 states=4055 peak=202895015
+j=20 states=2038 peak=202895015
+j=21 states=1990 peak=203407138
+j=22 states=474 peak=203775440
+j=23 states=360 peak=203775440
+j=24 states=270 peak=203775440
+j=25 states=204 peak=203775440
+j=26 states=148 peak=203775440
+j=27 states=112 peak=203775440
+j=28 states=79 peak=203775440
+j=29 states=45 peak=203775440
+j=30 states=29 peak=203775440
+j=31 states=29 peak=203775440
+j=32 states=29 peak=203775440
+j=33 states=4 peak=203775440
+j=34 states=1 peak=203775440
+j=35 states=1 peak=203775440
+j=36 states=1 peak=203775440
+j=37 states=1 peak=203775440
+j=38 states=1 peak=203775440
+j=39 states=1 peak=203775440
+j=40 states=1 peak=203775440
+j=41 states=1 peak=203775440
+j=42 states=1 peak=203775440
+j=43 states=1 peak=203775440
+j=44 states=1 peak=203775440
+
+---- twelve/verify.sh ----
+Exact comparisons 6309 slack exceeds 20503/250000
+Exact comparisons 6309 slack exceeds 7057/100000
+Exact comparisons 6309 slack exceeds 18089/1000000
+Rows by (fifth code, length, type) [((3, 9, 4), 2), ((3, 9, 5), 2), ((3, 10, 0), 55), ((3, 10, 4), 2), ((3, 10, 5), 2), ((7, 9, 0), 3), ((7, 9, 1), 1), ((7, 9, 2), 1), ((7, 10, 0), 77), ((7, 10, 6), 1), ((7, 10, 7), 1), ((7, 10, 8), 1)]
+Verified 82297 179381 130839 47 
+Verified 1823 6137 3980 47 
+
+
+---- early/check.py + insert/event.cpp ----
+Verified 124186 282412 203299 57 
+
+Seven tree batches checked 8 of 64
+
+---- five/verify.sh ----
+Certificates by (length, type) [((8, 0), 5), ((9, 0), 1300), ((9, 1), 7), ((9, 2), 7)]
+Verified 516560 1241208 878884 93 
+
+Seven tree batches checked 16 of 64
+
+---- bzero/run.sh ----
+Initial depth 5 tested 6 survive 2
+Initial depth 6 tested 20 survive 7
+Initial depth 7 tested 86 survive 11
+Initial depth 8 tested 175 survive 9
+Initial depth 9 tested 188 survive 0
+Replaying 506 polynomial families
+Verified 60529 164673 112601 54 
+Continuation depth 8 tested 16 survive 9
+Continuation depth 9 tested 190 survive 21
+Continuation depth 10 tested 558 survive 3
+Continuation depth 11 tested 89 survive 0
+Replaying 820 polynomial families
+Verified 329304 1103038 716171 69 
+No code 2 or 3 branch complete.
+
+Seven tree batches checked 24 of 64
+Seven tree batches checked 32 of 64
+
+---- inputs.sh ----
+Pair estimate and width cutoff passed.
+Pair spacing, both waiting-time estimates and all table endpoints passed.
+All integer-offset bounds and the initial waiting-time bound passed.
+Both printed tables and the two implementations' offset constants agree.
+The C++ offset constants agree as well.
+W=200  sum=248267  displacement=218267
+W=32  sum=212604  displacement=182604
+W=26  sum=209301  displacement=179301
+All 109 rational contradictions verified.
+8 3 117 upper millionths -166416
+8 4 116 upper millionths -70259
+9 1 118 upper millionths -94962
+9 2 128 upper millionths -799083
+9 3 73 upper millionths -735309
+9 4 68 upper millionths -1357348
+10 1 143 upper millionths -588456
+10 2 134 upper millionths -735040
+10 3 82 upper millionths -1471986
+10 4 76 upper millionths -3328777
+11 1 98 upper millionths -1333659
+11 2 92 upper millionths -1127673
+11 3 90 upper millionths -2572181
+11 4 86 upper millionths -4495410
+11 5 79 upper millionths -6507187
+12 1 105 upper millionths -3287838
+12 2 99 upper millionths -2684519
+12 3 97 upper millionths -4077060
+12 4 94 upper millionths -5864861
+12 5 92 upper millionths -8466775
+Largest total multiplier 10000004
+2 minima; rows by final minimal label from 2 to 8 [15, 97, 34, 37, 54, 51, 47]
+3 minima; rows by final minimal label from 3 to 8 [97, 173, 35, 37, 88, 66]
+831 integer scores
+831 rows, 52811 deadline orders, 375453 leaves, depth 98
+Verified 17640 rational offsets on the ell intervals.
+sum=203775440 displacement=168775440 / 100000000
+Verified 1483 comparisons. Minimum slack exceeds 4423/200000
+D_5=7, counts (length, eta) [((7, 0), 31), ((7, 21), 114), ((8, 0), 139), ((8, 21), 452), ((9, 0), 10), ((9, 21), 226)]
+Verified 265248 590240 427744 72 
+g >= 0 => h2 < 59/20 ; M < 84/25 with 345 boxes
+g >= 29/250 => h2 < 14/5 ; M < 16/5 with 1951 boxes
+g >= 21/100 => h2 < 11/4 ; M < 63/20 with 1657 boxes
+Exact comparisons 5549 slack exceeds 27131/1000000
+Verified 965122 2541208 1753165 61 
+Initial checks passed.
+
+Seven tree batches checked 40 of 64
+Seven tree batches checked 48 of 64
+Seven tree batches checked 56 of 64
+Seven tree batches checked 64 of 64
+
+---- opening/replay.sh ----
+Verified 530 comparisons. Minimum slack exceeds 21/50000
+D4 = 1 counts (length, type) [((5, 0), 4), ((6, 0), 11), ((7, 0), 137)]
+Verified 21714 145132 83423 62 
+D4 = 2 counts (length, type) [((5, 0), 4), ((6, 0), 38), ((7, 0), 130), ((8, 0), 86)]
+Verified 21219 212273 116746 95 
+D4 = 3 counts (length, type) [((6, 0), 40), ((7, 0), 364), ((7, 7), 45), ((8, 0), 429), ((8, 2), 150), ((8, 6), 15), ((9, 0), 7), ((9, 4), 26)]
+Verified 134010 1332770 733390 110 
+D4 = 5 counts (length, type) [((6, 0), 56), ((7, 0), 189), ((8, 0), 105), ((8, 1), 6)]
+Verified 22151 994737 508444 129 
+D4 = 7 counts (length, type) [((6, 0), 30), ((7, 0), 246), ((7, 7), 29), ((8, 0), 130), ((8, 6), 54), ((9, 0), 76), ((9, 4), 104), ((9, 5), 4)]
+Verified 50258 1198180 624219 130 
+D5 = 2 certificates [(6, 5), (7, 161), (8, 492)] survivors [(8, 19)]
+Verified 186971 3994709 2090840 109 
+D5 = 3 certificates [(6, 4), (7, 136), (8, 791)] survivors [(8, 62)]
+Verified 259713 4084247 2171980 103 
+D5 = 5 certificates [(7, 182), (8, 1057)] survivors [(8, 57)]
+Verified 294607 3808363 2051485 122 
+Verified 1042 comparisons. Minimum slack exceeds 511/1000000
+Third child at d5 in {2,3,5} 138
+Verified 30479 72241 51360 52 
+Transferred to separate twelve-prefix calculation [(0, 0, 1, 1, 3, 7, 15, 31, 39), (0, 0, 1, 1, 3, 7, 15, 31, 47), (0, 0, 1, 1, 3, 7, 15, 31, 55), (0, 0, 1, 1, 3, 7, 15, 31, 63)]
+Two children at d5 in {2,3} [(8, 20), (9, 1692)]
+Verified 881297 2725807 1803552 109 
+
+Final tree rows 3641 verified totals 2119967 7060873 4590420 96
+All finite verification stages passed. 741.9 seconds

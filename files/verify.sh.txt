@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+unset PYTHONOPTIMIZE
+export PYTHON=python3
+export CXX="${CXX:-g++}"
+export LC_ALL=C
+python3 -B verify_all.py

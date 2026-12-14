@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+unset PYTHONOPTIMIZE
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sh ranks/verify.sh
+sh minima/verify.sh
+bash universal/verify.sh
+sh third/verify.sh
+python3 bounds.py
+python3 tightbounds.py
+"${CXX:-g++}" -O3 -std=c++17 -fsanitize=signed-integer-overflow -fno-sanitize-recover=all insert/safe.cpp -o "$tmp/plain"
+python3 insert/weights.py insert/out7 insert/out8 insert/rough9 | "$tmp/plain"
+echo "Initial checks passed."
