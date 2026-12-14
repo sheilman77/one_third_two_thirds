@@ -1,0 +1,328 @@
+#include <bits/stdc++.h>
+using namespace std;
+constexpr int N=10,M=1<<N;
+using ll=long long;
+using big=__int128_t;
+using Vec=array<int,N>;
+using u64=unsigned long long;
+int pop(int i){return __builtin_popcount((unsigned)i);}
+int low(int i){return __builtin_ctz((unsigned)i);}
+struct Ext{ Vec seq,inv; ll score; ll f[N]{}; };
+int choose(int n,int k){int r=1;for(int i=1;i<=k;i++)r=r*(n-i+1)/i;return r;}
+struct Support{
+ vector<int> all;
+ vector<int> shift[N];
+};
+struct Profile{
+ vector<int> support;
+ Support slice[M];
+ Support& domain(int active){
+   Support &a=slice[active];
+   if(a.all.empty()){
+      for(int i=0;i<all.size();i++)if(!(support[i]&~active))a.all.push_back(i);
+      for(int j=first;j<n;j++)if(active>>j&1)
+         for(int i:act[j])if(!(support[i]&~active))a.shift[j].push_back(i);
+   }
+   return a;
+ }
+
+ int n,first; vector<Vec> reg,all;
+ unordered_map<u64,int> ind;
+ vector<array<int,N>> up,dn;
+ vector<int> id;
+ vector<pair<int,int>> zes;
+ vector<tuple<int,int,int>> cent;
+ vector<vector<int>> act;
+ static u64 code(Vec const&r){u64 z=0;for(int j=1;j<N;j++)z|=u64(r[j])<<(j*4);return z;}
+ void rec(int j,int rem,Vec r,vector<Vec>&out){
+  if(j<first){r[0]=rem;out.push_back(r);return;}
+  for(int i=0;i<=rem-j;i++){r[j]=i;rec(j-1,rem-i,r,out);}
+ }
+ Profile(int n,int first):n(n),first(first){
+  rec(n-1,n,Vec{},reg);rec(n-1,n+1,Vec{},all);
+  int a=all.size();act.resize(n);
+  for(int j=0;j<a;j++)ind[code(all[j])]=j;
+  for(int i=0;i<a;i++){
+   auto r=all[i];Vec neg{},pos{};
+   for(int j=first;j<n;j++){
+    if(!r[j]){neg[j]=-1;}else{r[j]--;neg[j]=ind.at(code(r));r[j]++;}
+    r[j]++;auto p=ind.find(code(r));pos[j]=(p==ind.end()?-1:p->second);r[j]--;
+   }
+   up.push_back(pos);dn.push_back(neg);
+   int mask=0;for(int j=first;j<n;j++)if(r[j])mask|=1<<j;
+   support.push_back(mask);
+  }
+  for(auto r:reg)id.push_back(ind.at(code(r)));
+  vector<int> rev(all.size(),-1);for(int u=0;u<id.size();u++)rev[id[u]]=u;for(int j=n-1;j>=first;j--){
+   vector<tuple<int,int,int>> z;
+   for(int u:id){
+    if(all[u][j]){
+     int i=dn[u][j];if(j>first)i=up[i][j-1];assert(i>=0);
+     z.emplace_back(-all[u][j],u,i);
+    }
+   }
+   sort(z.begin(),z.end());
+   for(auto [k,u,v]:z)zes.emplace_back(rev[u],rev[v]);
+   vector<int> js;
+   for(int i=0;i<a;i++)if(all[i][j])js.push_back(i);
+   sort(js.begin(),js.end(),[&](int i,int f){return all[i][j]<all[f][j];});
+   act[j]=js;
+   for(int i:js)for(int u=up[i][j];u>=0;u=up[u][j])cent.emplace_back(i,u,choose(all[u][j]-1,all[i][j]-1));
+  }
+  for(int k=0;k<id.size();k++)ind[code(reg[k])]=k;
+  for(auto &r:reg)for(int i=first;i<n;i++)r[i]+=r[i==first?0:i-1];
+ }
+};
+Profile* profiles[N+1][3];
+struct alignas(32) Row{ ll z=0; ll v[N]{}; ll ev=0; };
+struct Ins{
+ int n,t;bool full=false;
+ Vec d;
+ vector<Ext> perm;
+ vector<int> ideals;
+ int avail[M];
+ Profile *P=nullptr;
+ ll wt[N+N*(N-1)/2+2]{};
+ ll visits=0,left=0,ords=0;
+ int deepest=0,lim=200000000;
+ int bad=0;
+ Vec shift{};
+ void enumP(int mask,int k,Ext &p){
+  if(k==n){perm.push_back(p);return;}
+  for(int x=avail[mask];x;x&=x-1){
+   int i=low(x);
+   p.seq[k]=i;p.inv[i]=k;
+   enumP(mask|(1<<i),k+1,p);
+  }
+ }
+ explicit Ins(int n,const int*d0):n(n),t((1<<n)-1){
+  assert(n>=2&&n<=N);copy_n(d0,n,d.begin());ideals.push_back(0);
+  for(int i=0;i<n;i++){
+   int s=ideals.size();for(int j=0;j<s;j++)if(!(d[i]&~ideals[j]))ideals.push_back(ideals[j]+(1<<i));
+  }
+  for(int u:ideals){
+   avail[u]=0;
+   for(int i=0;i<n;i++)if(!(u>>i&1)&&!(d[i]&~u))avail[u]|=1<<i;
+  }
+ }
+ void results(int *ttl,double *res){
+  int mx=*max_element(ttl,ttl+n);
+  int sz=t+1;
+  thread_local vector<double> F,B;
+  F.resize((mx+1)*sz); B.resize((mx+1)*sz);
+  fill(F.begin(),F.end(),0.);
+  vector<int> must(mx+1);
+  for(int i=0;i<n;i++)must[ttl[i]]|=1<<i;
+  int m=n+n*(n-1)/2;
+  fill(res,res+m+2,0.);
+  F[0]=1.;
+  for(int z=0;z<=mx;z++){
+   double *u=&F[z*sz];
+   for(int i:ideals)if(u[i]){
+    if(!(must[z]&~i)&&z<mx)u[i+sz]+=u[i];
+    for(int a=avail[i];a;a&=a-1)u[i+(a&-a)]+=u[i];
+   }
+  }
+  for(int z=mx;z>=0;z--){
+   auto f=&F[z*sz];auto b=&B[z*sz];
+   for(auto pos=ideals.rbegin();pos!=ideals.rend();pos++){
+    int i=*pos;
+    if(!f[i])continue;
+    double v=0;
+    if(!(must[z]&~i)){
+     v=z==mx?1.:b[i+sz];
+     if(!z&&i==1)res[m]+=v*f[i];
+    }
+    for(int a=avail[i];a;a&=a-1){
+     int j=low(a);double g=b[i+(1<<j)],h=f[i]*g;
+     v+=g;res[j]+=(1+pop(i)+z)*h;
+     for(int aa=((1<<j)-1)&~i;aa;aa&=aa-1)res[n+(j*(j-1))/2+low(aa)]+=h;
+    }
+    b[i]=v;
+   }
+  }
+  res[m+1]=B[0];for(int i=0;i<m+1;i++)res[i]/=B[0];
+ }
+ void prep(ll *c){
+  
+  int m=n+n*(n-1)/2;
+  copy_n(c,m+2,wt);
+  Ext p{};enumP(0,0,p);
+  // The zeta sum includes any order at most once. Bound all 64-bit rows,
+  // including score adjustment and the event contribution.
+  big bound=0;for(int j=0;j<m+2;j++){
+    big z=c[j];bound+=(z<0?-z:z)*(j<n?n:1);
+  }
+  if(!perm.size()||2*bound*perm.size()>LLONG_MAX)throw overflow_error("row sum");
+  // At most 16796 unshifted profiles, each adds <= 11 such terms.
+  // The binomial transform multiplies their total absolute value by
+  // at most 2^10, since total degree is at most 10. This fits in 128 bits.
+
+  for(auto &p:perm){
+   ll v=c[m+1];
+   for(int i=0;i<n;i++){
+    v+=c[i]*(1+p.inv[i]);
+    for(int j=0;j<i;j++)if(p.inv[j]>p.inv[i])v+=c[n+(i*(i-1))/2+j];
+   }
+   p.score=v;
+   ll t=0;for(int j=n-1;j>=1;j--){
+     t+=wt[p.seq[j]];
+     p.f[j]=t+(j+1<n?p.f[j+1]:0);
+   }
+  }
+ }
+ // Attempt to cancel negative binomial coefficients using positive neighbours.
+ // For d>=0 and k>=1 integers, d(d+1)-2k(d+1)+k(k+1)=(d-k)(d-k+1)>=0.
+ // Thus C(x,r) <= (r+1)/(2k) C(x,r+1)+(k+1)/(2r) C(x,r-1).
+ bool cancel(vector<big>& work,const int list[],int neg){
+    // Temporarily spend positive neighbours. Restore them before returning.
+    int ids[64],cnt=0;big old[64];bool success=true;
+    constexpr big CAP=big(1)<<109;
+    for(int z=neg-1;z>=0;--z){
+      int i=list[z];
+      if(work[i]<-CAP){success=false;break;}
+      bool paid=false;
+      auto &r=P->all[i];
+      for(int j=1;j<n;j++)if(r[j]){
+        int u=P->up[i][j],h=P->dn[i][j];
+        if(u<0||work[u]<=0||work[h]<=(h==0))continue;
+        big x=min(work[u],CAP),y=min(work[h]-(h==0),CAP);
+        big t=-work[i];
+        big k=(t*(r[j]+1)+2*x-1)/(2*x);
+        if(k>16384||t*(k+1)>2*y*r[j])continue;
+        ids[cnt]=u;old[cnt++]=work[u];
+        ids[cnt]=h;old[cnt++]=work[h];
+        work[u]-=(t*(r[j]+1)+2*k-1)/(2*k);
+        work[h]-=(t*(k+1)+2*r[j]-1)/(2*r[j]);
+        paid=true;
+        break;
+      }
+      if(!paid){success=false;break;}
+    }
+    while(cnt){--cnt;work[ids[cnt]]=old[cnt];}
+    return success;
+ }
+ int verify_shift(vector<big>&c, int active, int depth){
+  int l=c.size();
+  if(++visits>lim||depth>450)return -1;
+  deepest=max(depth,deepest);
+  if(c[0]<=0)return 0;
+  int neg=0,list[32];long scan[N]{}; auto &support=P->domain(active);
+  for(int i:support.all)if(c[i]<0){if(neg<32)list[neg]=i;neg++;
+   auto &r=P->all[i];
+   for(int j=1;j<n;j++)if(r[j]&&(active>>j&1)){
+    int u=P->up[i][j];int h=P->dn[i][j];
+    int gain=20;
+    if(u>=0&&c[u]>0){
+      if(c[u]>=-c[i])gain+=20;
+      else if(c[u]>=(-c[i])/4)gain+=10;
+      else gain+=5;
+    }
+    if(c[h]>=-c[i])gain+=20;
+    else if(c[h]>=0)gain-=16;
+    else gain-=10;
+    scan[j]+=gain;
+   }
+  }
+  int j=1;
+  for(int i=2;i<n;i++)if(scan[i]&&(!scan[j]||((depth>40&&shift[i]!=shift[j])?shift[i]<shift[j]:scan[i]*(20+shift[j])>scan[j]*(20+shift[i]))))j=i;
+  if(!neg||(neg<=32&&cancel(c,list,neg))){left++;return 1;}
+  if(!scan[j])throw logic_error("missing coordinate");
+  int x=verify_shift(c,active-(1<<j),depth+1);
+  if(x<=0)return x;
+  auto &axis=support.shift[j];
+  for(int u:axis){
+    big &dst=c[P->dn[u][j]];
+    if(__builtin_add_overflow(dst,c[u],&dst)||dst==numeric_limits<big>::min())return -1;
+  }
+  shift[j]++;x=verify_shift(c,active,depth+1);
+  if(x==1){
+    shift[j]--;
+    // The child restored its coefficients, undo the translation in reverse.
+    for(auto it=axis.rbegin();it!=axis.rend();++it)c[P->dn[*it][j]]-=c[*it];
+  }
+  return x;
+ }
+ int verify_one(const Ext&sig){
+  int first=(full && sig.seq[0]==0 ? 2:1);
+  if(!profiles[n][first])profiles[n][first]=new Profile(n,first);
+  P=profiles[n][first];
+  int l=P->all.size(),m=n+n*(n-1)/2;
+  vector<Row> a(P->id.size()); vector<big> c(l);
+  for(auto &p:perm){
+   int mx=p.inv[sig.seq[0]];
+   if(first==2)mx=max(mx,p.inv[sig.seq[1]]);
+   u64 v=0;
+   for(int j=first;j<n;j++){
+    int next=max(mx,p.inv[sig.seq[j]]);
+    v|=u64(next-mx)<<(4*j);mx=next;
+   }
+   Row &u=a[P->ind.at(v)];
+   u.z+=p.score;u.ev+=p.seq[0]==0;
+   for(int j=1;j<N;j++)u.v[j]+=p.f[j];
+  }
+  for(auto [i,j]:P->zes){
+   Row &src=a[i],&dst=a[j];
+   dst.z+=src.z;dst.ev+=src.ev;
+   for(int k=0;k<N;k++)dst.v[k]+=src.v[k];
+  }
+  for(int h=0;h<P->id.size();h++){
+   int i=P->id[h]; auto &r=P->reg[h]; auto &u=a[h];
+   int p=r[0];
+   ll score=u.z-(p+1<n?u.v[p+1]:0);
+   for(int j=first;j<n;j++){
+     c[P->up[i][j]]+=(p<n?u.v[p]:0)-(r[j]+1<n?u.v[r[j]+1]:0);
+     p=r[j];
+   }
+   if(r[0]==1)score+=wt[m]*u.ev;
+   c[i]+=score;
+  }
+  for(auto [i,j,a]:P->cent)c[i]+=a*c[j];
+  shift={};ords++;
+  return verify_shift(c,t-((1<<first)-1),0);
+ }
+ int verify(int maxb,int *out,int lim0){
+  lim=lim0;
+  for(auto &s:perm){
+   if(full&&d[1]==0&&s.seq[0]==0&&s.seq[1]==1)continue;
+   int code=verify_one(s);
+   if(code<0)return -1;
+   if(!code){
+    int z=0;
+    for(int j=0;j<n;j++){z+=shift[j];out[bad*n+s.seq[j]]=z;}
+    if(++bad>=maxb)return bad;
+   }
+  }
+  return bad;
+ }
+};
+extern "C" void compute(int n,int *d,int cnt,int *tt,double *out){
+ Ins a(n,d);
+ int m=n+n*(n-1)/2+2;
+ for(int i=0;i<cnt;i++)a.results(tt+i*n,out+i*m);
+}
+extern "C" int verify(int n,int*d,ll *w,int maxb,int *out,int lim,ll *s,int full){
+ Ins a(n,d);
+ a.full=full;a.prep(w);int r=a.verify(maxb,out,lim);
+ s[0]=a.ords;s[1]=a.visits;s[2]=a.left;s[3]=a.deepest;return r;
+}
+int main(){
+ int n,full;ll sums[4]{};
+ while(cin>>n){if(!(cin>>full))return 1;
+  if(n<2||n>N||full<0||full>1)return 1;
+  int d[N]{},o[N]{};ll w[2+N*(N+1)/2]{},s[4]{};
+  for(int j=0;j<n;j++)cin>>d[j];
+  for(int j=0;j<2+n*(n+1)/2;j++)cin>>w[j];
+  if(!cin)return 1;
+  for(int i=0;i<n;i++){
+    if(d[i]<0||d[i]>=(1<<i))return 1;
+    for(int j=0;j<i;j++)if((d[i]>>j&1)&&(d[j]&~d[i]))return 1;
+  }
+  if(int v=verify(n,d,w,1,o,100000000,s,full)){
+   cout<<"FAIL "<<v<<" ";for(int j=0;j<n;j++)cout<<o[j]<<",";cout<<endl;return 1;
+  }
+  for(int j=0;j<3;j++)sums[j]+=s[j];sums[3]=max(sums[3],s[3]);
+ }
+ if(!cin.eof()||cin.bad()||!sums[0])return 1;
+ cout<<"Verified ";for(auto v:sums)cout<<v<<" ";cout<<endl;
+}
