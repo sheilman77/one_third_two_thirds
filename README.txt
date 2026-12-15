@@ -2,14 +2,14 @@ Code for verifying the 1/3-2/3 conjecture, accompanying the Hexagon Math manuscr
 
 Finite checks for the balance conjecture and its stability extension
 
-Run these commands from the directory containing anc/. The default run
+Run these commands from the repository root. The default run
 restores the verification tree in a temporary directory, runs bash verify.sh
 and removes that directory when the process exits.
 
-  python3 anc/replay.py
-  python3 anc/replay.py --with-gap
-  python3 anc/replay.py --gap-only
-  python3 anc/replay.py --quick
+  python3 replay.py
+  python3 replay.py --with-gap
+  python3 replay.py --gap-only
+  python3 replay.py --quick
 
 The second command runs both the main proof and the extra one-child checks.
 The third runs just the extra checks. The last generates four sets of
@@ -17,7 +17,7 @@ scores without compiling or verifying the polynomial inequalities.
 
 To inspect the files before running the checks, use a new directory.
 
-  python3 anc/replay.py --extract work
+  python3 replay.py --extract work
   cd work
   JOBS=4 bash verify.sh
   JOBS=4 python3 -B gap/replay.py
@@ -34,7 +34,7 @@ GMP C/C++ development libraries. Python uses only its standard library.
 The checks run offline. JOBS defaults to 4 and accepts 1 through 64.
 
 The launcher checks the SHA-256 hashes before restoration. For an independent
-integrity check, run (cd anc && sha256sum -c SHA256SUMS.txt). The first
+integrity check, run (sha256sum -c SHA256SUMS.txt). The first
 column of paths.txt gives the working path and the second gives the stored
 path. Files with suffixes other than .py or .txt are plain text listings
 with .txt appended, such as seven/pivot.cpp.txt. A dash represents an
