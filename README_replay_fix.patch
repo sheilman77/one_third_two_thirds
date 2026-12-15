@@ -1,0 +1,52 @@
+diff --git a/README.txt b/README.txt
+index 2f35f2f..f7bac2e 100644
+--- a/README.txt
++++ b/README.txt
+@@ -2,14 +2,14 @@ Code for verifying the 1/3-2/3 conjecture, accompanying the Hexagon Math manuscr
+ 
+ Finite checks for the balance conjecture and its stability extension
+ 
+-Run these commands from the directory containing anc/. The default run
++Run these commands from the repository root. The default run
+ restores the verification tree in a temporary directory, runs bash verify.sh
+ and removes that directory when the process exits.
+ 
+-  python3 anc/replay.py
+-  python3 anc/replay.py --with-gap
+-  python3 anc/replay.py --gap-only
+-  python3 anc/replay.py --quick
++  python3 replay.py
++  python3 replay.py --with-gap
++  python3 replay.py --gap-only
++  python3 replay.py --quick
+ 
+ The second command runs both the main proof and the extra one-child checks.
+ The third runs just the extra checks. The last generates four sets of
+@@ -17,7 +17,7 @@ scores without compiling or verifying the polynomial inequalities.
+ 
+ To inspect the files before running the checks, use a new directory.
+ 
+-  python3 anc/replay.py --extract work
++  python3 replay.py --extract work
+   cd work
+   JOBS=4 bash verify.sh
+   JOBS=4 python3 -B gap/replay.py
+@@ -34,7 +34,7 @@ GMP C/C++ development libraries. Python uses only its standard library.
+ The checks run offline. JOBS defaults to 4 and accepts 1 through 64.
+ 
+ The launcher checks the SHA-256 hashes before restoration. For an independent
+-integrity check, run (cd anc && sha256sum -c SHA256SUMS.txt). The first
++integrity check, run sha256sum -c SHA256SUMS.txt. The first
+ column of paths.txt gives the working path and the second gives the stored
+ path. Files with suffixes other than .py or .txt are plain text listings
+ with .txt appended, such as seven/pivot.cpp.txt. A dash represents an
+diff --git a/SHA256SUMS.txt b/SHA256SUMS.txt
+index cc34507..d029432 100644
+--- a/SHA256SUMS.txt
++++ b/SHA256SUMS.txt
+@@ -1,4 +1,4 @@
+-2d9860ecd73f0a67a5f8da70142521d08999abfa5e3b05325d4a32e0c6a67a2f  README.txt
++eab84801ee1a28b3ac151df82809ff0d90a75b8b4bb48e57a3a8bf6ddec065b4  README.txt
+ b9869718bdb8c804eecdd729b412723ad86f7ced778b99c72db10b1aad4e9c0f  files/alternative.log.txt
+ 0024378fb6a6f8c94432bae8ceaaeaeb09725f58ee0546c96d96573260bf3e6e  files/alternative.py
+ e397b2adba95598ae574c0475cf6551b7f332a01bcdd43995faf7ac3e6b4007c  files/bounds.py
